@@ -1,67 +1,53 @@
-import { useEffect, useState } from 'react'
-import Fibra from './Fibra.tsx'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import Barra from './Barra.tsx'
 import { idiomaInicial, recordarIdioma, TEXTOS, type Idioma } from './idioma.ts'
+import Mundo from './Mundo.tsx'
+import VersionTexto from './VersionTexto.tsx'
 
-const IDIOMAS: { codigo: Idioma; nombre: string }[] = [
-  { codigo: 'es', nombre: 'Español' },
-  { codigo: 'en', nombre: 'English' },
-]
+const TEXTO = '#texto'
+
+function alCambiarHash(avisar: () => void) {
+  addEventListener('hashchange', avisar)
+  return () => removeEventListener('hashchange', avisar)
+}
 
 function App() {
   const [idioma, setIdioma] = useState(idiomaInicial)
+  // Sin WebGL, o si la escena falla, la versión en texto es la página.
+  const [sinMundo, setSinMundo] = useState(false)
+  const pideTexto = useSyncExternalStore(alCambiarHash, () => location.hash === TEXTO)
+  const enTexto = pideTexto || sinMundo
   const textos = TEXTOS[idioma]
 
   useEffect(() => {
     document.documentElement.lang = idioma
   }, [idioma])
 
+  // Cada versión empieza por arriba.
+  useEffect(() => {
+    scrollTo({ top: 0, behavior: 'instant' })
+  }, [enTexto])
+
   function elegir(nuevo: Idioma) {
     setIdioma(nuevo)
     recordarIdioma(nuevo)
   }
 
+  if (enTexto) {
+    return (
+      <VersionTexto idioma={idioma} aviso={sinMundo ? textos.sinMundo : undefined}>
+        <Barra
+          idioma={idioma}
+          alElegir={elegir}
+          cambio={sinMundo ? undefined : { texto: textos.verMundo, destino: '#mundo' }}
+        />
+      </VersionTexto>
+    )
+  }
   return (
-    <div className="pagina">
-      <Fibra />
-      <header className="barra">
-        <div role="group" aria-label={textos.selector} className="idiomas">
-          {IDIOMAS.map(({ codigo, nombre }) => (
-            <button
-              key={codigo}
-              type="button"
-              lang={codigo}
-              aria-label={`${codigo.toUpperCase()}, ${nombre}`}
-              aria-pressed={idioma === codigo}
-              onClick={() => elegir(codigo)}
-            >
-              {codigo.toUpperCase()}
-            </button>
-          ))}
-        </div>
-        <a href="https://github.com/Deras879">GitHub</a>
-      </header>
-      {/* data-fibra: la escena traza las hebras a partir de estos elementos. */}
-      <main>
-        <section className="portada" data-fibra="portada">
-          <h1 data-fibra="nombre">Deryam Cárdenas</h1>
-          <div className="textos" data-fibra="textos">
-            <p className="especialidad">{textos.especialidad}</p>
-            <p className="detalle">{textos.detalle}</p>
-          </div>
-        </section>
-        {/* Provisionales: su contenido llega en otros issues. */}
-        <section className="proyectos" data-fibra="proyectos" aria-labelledby="proyectos">
-          <h2 id="proyectos" data-fibra="tituloProyectos">
-            {textos.proyectos}
-          </h2>
-        </section>
-        <section className="contacto" aria-labelledby="contacto">
-          <h2 id="contacto" data-fibra="tituloContacto">
-            {textos.contacto}
-          </h2>
-        </section>
-      </main>
-    </div>
+    <Mundo idioma={idioma} alFallar={() => setSinMundo(true)}>
+      <Barra idioma={idioma} alElegir={elegir} cambio={{ texto: textos.verTexto, destino: TEXTO }} />
+    </Mundo>
   )
 }
 
