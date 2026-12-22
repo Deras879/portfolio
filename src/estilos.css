@@ -1,41 +1,32 @@
 @import '@fontsource-variable/anybody/wdth.css';
 
+/* Los mismos colores que la escena (src/mundo/paleta.ts): atardecer, tierra y un tono por piso. */
 :root {
-  /* Color: fondo aguamarina de los latiguillos multimodo y tinta casi negra.
-     El láser y los colores del cable viven en la escena (src/escena/). */
-  --fondo: #bfddd5;
-  --tinta: #0c2b2c;
-  --velo: rgb(191 221 213 / 78%);
-  --velo-titular: rgb(191 221 213 / 45%);
+  --cielo-alto: #e8503a;
+  --cielo: #ff8a4a;
+  --cielo-bajo: #ffc766;
+  --sol: #fff0b8;
+  --pasto: #2f7d5b;
+  --tierra: #4a1d46;
+  --tierra-honda: #361338;
+  --tinta: #1d0b22;
+  --crema: #fff1d6;
+  --amarillo: #ffcb1f;
+  --rojo: #d9342b;
+  --frontend: #19a7a0;
+  --backend: #e0672f;
+  --datos: #2f55c8;
 
-  /* Letra: una familia, dos anchos. */
-  --letra: 'Anybody Variable', 'Arial Narrow', sans-serif;
-  --ancho-titular: 62%;
-  --ancho-texto: 100%;
-  --texto-s: 1rem;
-  --texto-nota: clamp(1rem, 0.85rem + 0.35vw, 1.375rem);
-  --texto-m: clamp(1.0625rem, 0.95rem + 0.5vw, 1.75rem);
-  --texto-l: clamp(1.25rem, 1rem + 1.1vw, 2.75rem);
-  --texto-menor: clamp(1.75rem, 1.4rem + 1.2vw, 3rem);
-  --texto-proyecto: clamp(2.5rem, 1.6rem + 3.6vw, 6.5rem);
-  --texto-etapa: clamp(1.9rem, 1rem + 3.2vw, 5.5rem);
-  --texto-correo: clamp(2rem, 0.85rem + 5.6vw, 9rem);
-  --texto-destacado: clamp(3.25rem, 1.6rem + 7vw, 11rem);
-  --texto-seccion: clamp(3.5rem, min(10vw, 18vh), 15rem);
-  --texto-titular: clamp(5.25rem, min(15.5vw, 27vh), 25rem);
+  /* Letra: una familia. Ancha para lo tallado, normal para leer. */
+  --letra: 'Anybody Variable', 'Arial', sans-serif;
+  --tallada: 150%;
+  --texto: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
+  --texto-l: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+  --titulo-ficha: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem);
+  --titulo-seccion: clamp(1.5rem, min(8vw, 0.6rem + 6.4vw), 7rem);
 
-  /* Espaciado */
-  --e-1: 0.5rem;
-  --e-2: 1rem;
-  --e-3: 1.5rem;
-  --e-4: 2.5rem;
-  --margen: clamp(1.25rem, 4vw, 4rem);
-  /* Franja que se deja a la fibra junto a cada grupo de proyectos. */
-  --carril: clamp(4.25rem, 17vw, 24rem);
-  /* Hueco en el que la fibra cruza de un lado a otro: cabe el haz entero. */
-  --cruce: max(15rem, min(32vw, 52svh));
-  /* La unidad con la que la escena mide el cable (src/escena/escena.ts). */
-  --unidad: max(66px, min(10vw, 100svh / 6.3));
+  --margen: clamp(1.125rem, 5vw, 5rem);
+  --salida: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 *,
@@ -44,35 +35,153 @@
   box-sizing: border-box;
 }
 
+html {
+  background: var(--tinta);
+  scrollbar-color: var(--amarillo) var(--tinta);
+}
+
 body {
   margin: 0;
-  background: var(--fondo);
-  color: var(--tinta);
-  font: 450 var(--texto-m) / 1.4 var(--letra);
-  font-stretch: var(--ancho-texto);
+  color: var(--crema);
+  font: 430 var(--texto) / 1.5 var(--letra);
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1,
+h2,
 h3,
 h4,
-p {
+p,
+ol {
   margin: 0;
 }
 
+::selection {
+  background: var(--amarillo);
+  color: var(--tinta);
+}
+
 :focus-visible {
-  outline: 3px solid var(--tinta);
+  outline: 3px solid var(--crema);
   outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--tinta);
 }
 
-.pagina {
-  position: relative;
-  /* El dedo arrastra las hebras en horizontal; desplazar y ampliar siguen igual. */
-  touch-action: pan-y pinch-zoom;
+/* ---------- barra ---------- */
+
+.barra {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: max(0.875rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0
+    max(1rem, env(safe-area-inset-left));
 }
 
-/* Una ventana fija a la fibra, que recorre la página entera (src/escena/). */
-.fibra,
-.fibra canvas {
+.mundo .barra {
+  position: fixed;
+  pointer-events: none;
+}
+
+.mundo .barra > * {
+  pointer-events: auto;
+}
+
+.barra a,
+.idiomas {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 99px;
+  background: var(--tinta);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.barra a {
+  padding: 0 1rem;
+  color: var(--crema);
+  text-decoration: none;
+}
+
+.barra a.cambio {
+  background: var(--amarillo);
+  color: var(--tinta);
+}
+
+.idiomas {
+  margin-left: auto;
+}
+
+.idiomas button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--crema);
+  font: inherit;
+  cursor: pointer;
+}
+
+.idiomas button[aria-pressed='true'] {
+  color: var(--amarillo);
+  text-decoration: underline 2px;
+  text-underline-offset: 0.35em;
+}
+
+/* ---------- el atardecer ---------- */
+
+.atardecer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(var(--cielo-alto) -10%, var(--cielo) 35%, var(--cielo-bajo) 78%);
+}
+
+.sol {
+  position: absolute;
+  right: 12%;
+  bottom: 26%;
+  width: clamp(11rem, 26vw, 26rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sol);
+}
+
+.palmas {
+  position: absolute;
+  bottom: 10%;
+  width: 100%;
+  height: 48%;
+}
+
+.pasto {
+  position: absolute;
+  inset: auto 0 0;
+  height: 10.5%;
+  background: var(--pasto);
+}
+
+.tecnico {
+  position: absolute;
+  right: clamp(1.25rem, 11vw, 14rem);
+  bottom: 35%;
+  height: clamp(7rem, 15vw, 13rem);
+}
+
+/* ---------- el mundo ---------- */
+
+.recorrido {
+  height: 1750vh;
+  pointer-events: none;
+}
+
+.escena,
+.escena canvas {
   position: fixed;
   top: 0;
   left: 0;
@@ -81,513 +190,804 @@ p {
   height: 100lvh;
 }
 
-main {
-  position: relative;
+.escena canvas {
+  opacity: 0;
 }
 
-.barra {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  padding: var(--e-2) var(--margen) 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: var(--texto-s);
-  font-weight: 600;
+/* Al estar lista, la escena se funde sobre el atardecer dibujado. */
+.escena.lista canvas {
+  opacity: 1;
+  transition: opacity 0.5s var(--salida);
 }
 
-.barra button {
-  background: none;
+/* Bajo la hierba, el corte de tierra: el mismo encuadre que abre la escena. */
+.mundo .atardecer {
+  height: 62%;
+  bottom: auto;
 }
 
-.idiomas {
-  display: flex;
-  gap: var(--e-1);
-  margin-left: calc(var(--e-1) * -1);
+.escena {
+  background: var(--tierra);
 }
 
-.barra button,
-.barra a {
+.mundo .tecnico {
+  left: 5vw;
+  bottom: 8%;
+}
+
+.titular {
+  position: fixed;
+  top: 13%;
+  left: 17vw;
+  width: min-content;
+  font-size: clamp(2.4rem, 11vw, 9.5rem);
+  font-weight: 900;
+  line-height: 0.98;
+  text-transform: uppercase;
+  text-shadow: 0.02em 0.015em var(--rojo), 0.04em 0.03em var(--rojo), 0.055em 0.045em var(--rojo);
+  transition: opacity 0.3s var(--salida);
+}
+
+/* La escena ya trae el nombre en tres dimensiones; el título sigue ahí para quien no la ve. */
+.titular.fuera {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pie {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 max(1.25rem, env(safe-area-inset-bottom));
+  width: min(45rem, calc(100% - 2rem));
+  margin-inline: auto;
+}
+
+.tarjeta {
   display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 var(--e-1);
-  border: 0;
-  color: inherit;
-  font: inherit;
-  font-stretch: inherit;
-  text-decoration: underline transparent 2px;
-  text-underline-offset: 0.35em;
-  cursor: pointer;
-}
-
-.barra button[aria-pressed='true'],
-.barra a,
-.barra button:hover {
-  text-decoration-color: currentColor;
-}
-
-.barra a:hover {
-  text-decoration-thickness: 4px;
-}
-
-.portada {
-  min-height: 100svh;
-  padding: calc(var(--e-2) * 2 + 44px) var(--margen) var(--margen);
-}
-
-.proyectos {
-  padding: 22svh 0 0;
-}
-
-.proyectos > h2 {
-  margin-left: calc(var(--margen) - 0.03em);
-}
-
-.grupo {
-  position: relative;
-  margin-top: var(--cruce);
-  padding: 0 var(--margen);
-}
-
-.grupo.destacado {
-  margin-top: clamp(2.5rem, 9svh, 6rem);
-}
-
-.carril {
-  position: absolute;
-  inset-block: 0;
-  width: var(--carril);
-}
-
-.carril-derecha {
-  padding-right: calc(var(--carril) + var(--e-2));
-}
-
-.carril-derecha > .carril {
-  right: 0;
-}
-
-.carril-izquierda {
-  padding-left: calc(var(--carril) + var(--e-2));
-}
-
-.carril-izquierda > .carril {
-  left: 0;
-}
-
-.rotulo {
-  width: fit-content;
-  margin-bottom: var(--e-3);
-  font-size: var(--texto-l);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-h4 {
-  width: fit-content;
-  margin-left: -0.03em;
-  font-size: var(--texto-proyecto);
-  font-stretch: var(--ancho-titular);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  border-radius: 0.5rem;
-  background: var(--velo-titular);
-  box-shadow: 0 0 0.5rem 0.25rem var(--velo-titular);
-}
-
-.proyecto picture,
-.proyecto img {
-  display: block;
-}
-
-/* Mientras carga, que no se vea a través lo que hay debajo. */
-.proyecto picture {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 1.75rem;
+  min-height: 7.75rem;
+  padding: 1.125rem 1.375rem 1.25rem;
+  border-radius: 14px;
   background: var(--tinta);
 }
 
-.proyecto img {
-  width: 100%;
-  height: auto;
+.contenido {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.22s var(--salida), transform 0.22s var(--salida);
 }
 
-.explicacion {
-  max-width: 36rem;
-  margin-top: var(--e-3);
+@starting-style {
+  .contenido {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
-.descripcion {
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.encabezado h2 {
+  font-size: 1.625rem;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.dato {
+  color: var(--amarillo);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.relato,
+.mover {
+  max-width: 54ch;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.contenido .relato,
+.relato:not(:empty) {
+  margin-top: 0.375rem;
+}
+
+/* Sitio para dos líneas: que la tarjeta no salte mientras se cuenta un viaje. */
+.en-gastos .relato:not(:empty),
+.en-neurolead .relato:not(:empty) {
+  min-height: 2.9em;
+}
+
+.mover {
+  margin-top: 0.375rem;
+  color: var(--cielo-bajo);
+}
+
+.con-dedo {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .con-teclas {
+    display: none;
+  }
+
+  .con-dedo {
+    display: inline;
+  }
+}
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.acciones:empty {
+  display: none;
+}
+
+.acciones > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border: 2px solid var(--amarillo);
+  border-radius: 99px;
+  font: 750 0.9375rem / 1.1 var(--letra);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s var(--salida);
+}
+
+.acciones > :active {
+  transform: scale(0.97);
+}
+
+.acciones > :disabled {
+  cursor: progress;
+}
+
+.primero {
+  background: var(--amarillo);
+  color: var(--tinta);
+}
+
+.segundo {
+  background: transparent;
+  color: var(--amarillo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primero:hover {
+    border-color: var(--crema);
+    background: var(--crema);
+  }
+
+  .segundo:hover {
+    background: var(--amarillo);
+    color: var(--tinta);
+  }
+
+  .barra a:hover {
+    background: var(--crema);
+    color: var(--tinta);
+  }
+
+  .idiomas button:hover {
+    color: var(--amarillo);
+  }
+}
+
+/* El mapa: el cable con un nudo por parada. */
+.mapa {
+  position: fixed;
+  top: 50%;
+  right: 0.5rem;
+  display: grid;
+  width: 44px;
+  margin-top: -11.25rem;
+}
+
+.mapa::before {
+  position: absolute;
+  inset: 1.25rem auto 1.25rem 20px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--tinta);
+  content: '';
+}
+
+.mapa button {
+  position: relative;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: none;
+  color: var(--crema);
+  font: 700 0.9375rem / 1 var(--letra);
+  cursor: pointer;
+}
+
+.mapa button::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border: 3px solid var(--tinta);
+  border-radius: 50%;
+  background: var(--crema);
+  content: '';
+  transition: transform 0.18s var(--salida);
+}
+
+.mapa button[aria-current]::after {
+  background: var(--amarillo);
+  transform: scale(1.6);
+}
+
+.mapa span {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 0.25rem);
+  padding: 0.5rem 0.75rem;
+  border-radius: 99px;
+  background: var(--tinta);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity 0.12s var(--salida);
+}
+
+.mapa button:focus-visible span {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mapa button:hover span {
+    opacity: 1;
+  }
+}
+
+/* En estrecho, el mapa se tumba sobre la tarjeta y no pisa la escena. */
+@media (max-width: 48rem) {
+  .pie {
+    display: flex;
+    flex-direction: column-reverse;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    width: min(45rem, calc(100% - 1.5rem));
+    border-radius: 14px;
+    background: var(--tinta);
+  }
+
+  .mapa {
+    position: relative;
+    top: auto;
+    right: auto;
+    grid-template-columns: repeat(9, 1fr);
+    width: auto;
+    margin: 0 0.25rem;
+  }
+
+  .mapa::before {
+    inset: calc(50% - 1px) 5.5% auto;
+    width: auto;
+    height: 3px;
+    background: #6b3160;
+  }
+
+  .mapa button {
+    height: 44px;
+  }
+
+  .mapa button::after {
+    border-color: var(--tinta);
+  }
+
+  .mapa span {
+    display: none;
+  }
+
+  .tarjeta {
+    padding: 0 1.125rem 1.125rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .barra {
+    gap: 0.375rem;
+    padding-inline: 0.75rem;
+  }
+
+  .barra a {
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .tarjeta {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .encabezado h2 {
+    font-size: 1.375rem;
+  }
+
+  .acciones {
+    flex-flow: row wrap;
+    margin-top: 0.75rem;
+  }
+
+  .acciones > * {
+    flex: 1 1 auto;
+  }
+}
+
+/* Móvil tumbado: la tarjeta deja libre casi toda la altura. */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .pie {
+    bottom: 0.5rem;
+  }
+
+  .tarjeta {
+    min-height: 0;
+    padding: 0.5rem 1rem 0.625rem;
+  }
+
+  .mapa {
+    display: none;
+  }
+
+  .acciones {
+    flex-direction: row;
+  }
+
+  .mover {
+    display: none;
+  }
+}
+
+/* ---------- la versión en texto ---------- */
+
+.pagina {
+  position: relative;
+  background: var(--tierra);
+}
+
+.portada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 88svh;
+  padding: calc(44px + 6svh) var(--margen) calc(10.5% + 2.5rem);
+  color: var(--tinta);
+}
+
+.portada > :not(.atardecer) {
+  position: relative;
+}
+
+.portada h1 {
+  width: min-content;
+  margin-left: -0.03em;
+  font-size: clamp(2.6rem, 9.4vw, 9.5rem);
+  font-stretch: 125%;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.especialidad {
+  margin-top: clamp(1.25rem, 4svh, 2.5rem);
+  font-size: var(--texto-l);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.detalle,
+.origen {
+  max-width: 40ch;
+  margin-top: 0.5rem;
+  font-weight: 550;
+  text-wrap: pretty;
+}
+
+.aviso {
+  width: fit-content;
+  max-width: 60ch;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--tinta);
+  color: var(--crema);
+  font-size: 1rem;
+}
+
+.pagina h2 {
+  font-size: var(--titulo-seccion);
+  font-stretch: var(--tallada);
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.proyectos,
+.trayectoria,
+.contacto {
+  padding: clamp(3rem, 8vw, 7rem) var(--margen);
+}
+
+.grupo > h3 {
+  margin: clamp(2.5rem, 6vw, 5rem) 0 1.25rem;
+  font-size: var(--texto-l);
+  font-weight: 750;
+}
+
+.proyectos > h2 + .grupo > h3 {
+  margin-top: 1.5rem;
+}
+
+/* Cada proyecto es una sala del corte, con el color de su piso. */
+.proyecto {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  border-bottom: 0.875rem solid rgb(29 11 34 / 45%);
+  background: linear-gradient(rgb(29 11 34 / 26%) 1.5rem, transparent 1.5rem) var(--piso);
+  color: var(--tinta);
+}
+
+.proyecto + .proyecto {
+  margin-top: 1.25rem;
+}
+
+.torre-vigia,
+.pomodoro {
+  --piso: var(--frontend);
+}
+
+.gastos,
+.neurolead {
+  --piso: var(--backend);
+}
+
+.countries,
+.rick-and-morty {
+  --piso: #0f5f66;
+  color: var(--crema);
+}
+
+.proyecto h4 {
+  font-size: var(--titulo-ficha);
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+.proyecto .descripcion {
+  max-width: 46ch;
+  margin-top: 0.75rem;
+  font-weight: 500;
   text-wrap: pretty;
 }
 
 .tecnologias {
-  margin-top: var(--e-2);
-  font-size: var(--texto-nota);
-  font-weight: 650;
+  margin-top: 0.875rem;
+  font-size: 1rem;
+  font-weight: 750;
 }
 
 .enlaces {
   display: flex;
-  gap: var(--e-3);
-  margin-top: var(--e-1);
-  font-weight: 700;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1.125rem;
 }
 
 .enlaces a {
   display: grid;
   place-items: center;
-  min-width: 44px;
   min-height: 44px;
-  color: inherit;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.35em;
+  padding: 0 1.25rem;
+  border-radius: 99px;
+  background: var(--tinta);
+  color: var(--crema);
+  font-size: 1rem;
+  font-weight: 750;
+  text-decoration: none;
 }
 
-.enlaces a:hover {
-  text-decoration-thickness: 4px;
+.proyecto picture {
+  display: block;
+  border: 0.625rem solid var(--tinta);
+  border-radius: 0.5rem;
+  background: var(--tinta);
 }
 
-/* Torre Vigía: la pieza grande, con la imagen a sangre. */
-.torre-vigia {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
-  column-gap: var(--e-4);
+.proyecto img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.torre-vigia h4 {
-  grid-column: 1 / -1;
-  font-size: var(--texto-destacado);
-}
-
+/* Torre Vigía: la captura grande arriba; debajo, el texto y el buscador. */
 .terraza {
   grid-column: 1 / -1;
-  width: calc(100% + var(--margen));
-  max-width: 90rem;
-  margin: var(--e-3) 0 0 calc(var(--margen) * -1);
-}
-
-.buscador {
-  grid-area: 3 / 2;
-  align-self: start;
-  width: 100%;
-  max-width: 700px;
-  /* Tapa el botón que trae la captura de debajo. */
-  margin-top: -8rem;
-  outline: var(--e-1) solid var(--fondo);
-}
-
-.torre-vigia .explicacion {
-  grid-area: 3 / 1;
+  order: -1;
 }
 
 .proyecto .ficha {
   display: none;
 }
 
-/* Gastos, sin imagen, se apoya en la letra; Pomodoro, en su reloj. */
-.gastos .descripcion {
-  font-size: var(--texto-l);
-  line-height: 1.3;
+/* El viaje de los datos, en el mismo cartel oscuro que los rótulos de la escena. */
+.viaje {
+  padding: clamp(1.125rem, 2.5vw, 2rem);
+  border-radius: 14px;
+  background: var(--tinta);
+  color: var(--crema);
 }
 
-.gastos .explicacion {
-  max-width: 46rem;
+.viaje-titulo {
+  font-weight: 800;
+  line-height: 1.25;
 }
 
-.pomodoro {
+.viaje ol {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
-  grid-template-rows: auto 1fr;
-  column-gap: var(--e-4);
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.viaje li {
+  position: relative;
+  padding-left: 2.5rem;
+  font-size: 1rem;
+  line-height: 1.45;
+  counter-increment: paso;
+}
+
+/* El cable une un paso con el siguiente. */
+.viaje li::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border-radius: 50%;
+  background: var(--amarillo);
+  color: var(--tinta);
+  font-size: 0.875rem;
+  font-weight: 850;
+  content: counter(paso);
+}
+
+.viaje li:not(:last-child)::after {
+  position: absolute;
+  top: 1rem;
+  bottom: -1rem;
+  left: calc(0.8125rem - 2px);
+  width: 4px;
+  background: var(--amarillo);
+  content: '';
+}
+
+.piso {
+  display: block;
+  font-weight: 750;
+}
+
+.piso.frontend {
+  color: #2fc4b8;
+}
+
+.piso.backend {
+  color: #ff8148;
+}
+
+.piso.datos {
+  color: #8fabff;
+}
+
+.viaje-nota {
+  margin-top: 1rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.grupo.henry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.grupo.henry h3 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.grupo.henry .proyecto {
+  grid-template-columns: 1fr;
   align-items: start;
-  margin-top: clamp(5rem, 16svh, 10rem);
+  margin: 0;
 }
 
-.pomodoro .explicacion {
-  grid-area: 2 / 1;
-}
-
-.reloj {
-  grid-area: 1 / 2 / 3 / 3;
-  width: 100%;
-  max-width: 38rem;
-}
-
-.neurolead h4 {
-  font-size: var(--texto-destacado);
-}
-
-.neurolead .descripcion {
+.grupo.henry h4 {
   font-size: var(--texto-l);
-  line-height: 1.3;
 }
 
-.neurolead .explicacion {
-  max-width: 50rem;
+.trayectoria {
+  background: var(--tierra-honda);
 }
 
-/* Formación: la misma voz, más baja. */
-.henry .rotulo {
-  font-size: var(--texto-m);
-}
-
-.henry h4 {
-  font-size: var(--texto-menor);
-}
-
-.henry .proyecto {
+.etapa,
+.estudios {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  column-gap: var(--e-4);
-  align-items: start;
+  gap: 0.25rem clamp(1.5rem, 4vw, 4rem);
+  margin-top: clamp(2rem, 4.5vw, 3.5rem);
 }
 
-.henry .explicacion {
-  margin-top: var(--e-1);
-  font-size: var(--texto-nota);
-}
-
-.henry .tecnologias {
-  margin-top: var(--e-1);
-}
-
-.henry .proyecto + .proyecto {
-  margin-top: var(--e-4);
-}
-
-/* Trayectoria: una línea por etapa, con el nombre y las fechas a la misma voz. */
-.trayectoria h2 {
-  margin-bottom: 0.45em;
-}
-
-.etapa + .etapa {
-  margin-top: var(--e-4);
-}
-
-.hito {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.4em;
-  width: fit-content;
-  font-size: var(--texto-etapa);
-  font-stretch: var(--ancho-titular);
+.etapa h3 {
+  grid-row: 1 / span 2;
+  font-size: var(--titulo-ficha);
+  font-weight: 900;
+  letter-spacing: -0.015em;
   line-height: 1.05;
-  border-radius: 0.5rem;
-  background: var(--velo-titular);
-  box-shadow: 0 0 0.5rem 0.25rem var(--velo-titular);
-}
-
-.hito h3 {
-  font-size: inherit;
-  font-weight: 800;
-  letter-spacing: -0.01em;
 }
 
 .fechas {
-  font-weight: 350;
-}
-
-.relato {
-  max-width: 40rem;
-  margin-top: var(--e-1);
+  color: var(--amarillo);
+  font-weight: 650;
 }
 
 .puesto {
-  font-weight: 700;
+  font-size: var(--texto-l);
+  font-weight: 750;
+  line-height: 1.25;
 }
 
-/* AVALUZ: el cable cruza la página y se abre encima, como en la portada. */
-.origen {
-  margin-top: calc(var(--cruce) + var(--unidad) * 0.6);
-  padding-top: calc(var(--unidad) * 0.9);
-}
-
-.avaluz h3 {
-  font-size: var(--texto-destacado);
-  line-height: 0.95;
-}
-
-.estudios {
-  width: fit-content;
-  margin-top: var(--e-4);
-  font-size: var(--texto-nota);
+.etapa .descripcion {
+  grid-column: 2;
+  max-width: 58ch;
+  text-wrap: pretty;
 }
 
 .estudios h3 {
-  font-size: inherit;
+  grid-row: 1 / span 2;
+  font-size: var(--texto-l);
+  font-weight: 750;
 }
 
-/* Contacto: el haz baja junto al texto y la diagonal se abre debajo. */
+/* La última parada está otra vez bajo el cielo. */
 .contacto {
-  position: relative;
-  margin-top: var(--cruce);
-  padding-left: var(--margen);
-  padding-bottom: calc(var(--unidad) * 3.2 + var(--margen));
-}
-
-.contacto > .carril {
-  bottom: auto;
-  height: var(--unidad);
-}
-
-/* Con sitio, el haz llega centrado sobre las columnas en las que se ordena. */
-@media (min-width: 48.01rem) {
-  .contacto > .carril {
-    width: calc(12vw + var(--unidad) * 2.6);
-  }
-}
-
-.cierre {
-  width: fit-content;
+  padding-block: clamp(4rem, 11vw, 9rem);
+  background: linear-gradient(var(--cielo) 0%, var(--cielo-bajo) 100%);
+  color: var(--tinta);
 }
 
 .invitacion {
   max-width: 34ch;
-  margin-top: var(--e-3);
+  margin-top: 1.25rem;
   font-size: var(--texto-l);
-  line-height: 1.3;
+  font-weight: 600;
+  line-height: 1.35;
   text-wrap: balance;
 }
 
-.etiqueta {
-  margin-top: var(--e-3);
-  font-size: var(--texto-nota);
-  font-weight: 650;
-}
-
-.correo,
-.linkedin {
+.correo {
   display: block;
   width: fit-content;
+  margin-top: clamp(1.5rem, 4vw, 3rem);
+  border-bottom: 0.07em solid var(--rojo);
   color: inherit;
-  text-underline-offset: 0.2em;
-}
-
-a.correo {
-  margin-left: -0.03em;
-  padding: 0.1em 0;
-  font-size: var(--texto-correo);
-  font-stretch: var(--ancho-titular);
-  font-weight: 800;
-  line-height: 1.05;
-  /* Un borde y no un subrayado: recortarlo en la «y» y la «g» a este tamaño frenaba el scroll. */
+  font-size: clamp(1.45rem, 0.45rem + 4.6vw, 5.5rem);
+  font-weight: 900;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
   text-decoration: none;
-  border-bottom: 0.05em solid;
-  border-radius: 0;
-  cursor: pointer;
   user-select: text;
 }
 
 .linkedin {
-  min-width: 44px;
-  min-height: 44px;
-  margin-top: var(--e-2);
-  font-weight: 700;
-  line-height: 44px;
-  text-decoration-thickness: 2px;
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  margin-top: 1.75rem;
+  padding: 0 1.5rem;
+  border-radius: 99px;
+  background: var(--tinta);
+  color: var(--crema);
+  font-weight: 750;
+  text-decoration: none;
 }
 
-.correo:hover {
-  padding-bottom: 0.05em;
-  border-bottom-width: 0.1em;
-}
-
-.linkedin:hover {
-  text-decoration-thickness: 4px;
-}
-
-/* Velo: las hebras se atenúan justo detrás del texto, mida lo que mida. */
-.idiomas,
-.barra a,
-.especialidad,
-.detalle,
-.rotulo,
-.descripcion,
-.tecnologias,
-.enlaces,
-.puesto,
-.estudios,
-.invitacion,
-.etiqueta,
-.correo,
+.pagina .enlaces a,
 .linkedin {
-  width: fit-content;
-  border-radius: 1rem;
-  background: var(--velo);
-  box-shadow: 0 0 1.25rem 0.75rem var(--velo);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-/* Junto al carril, un velo más corto: solo cuenta si el cursor empuja una hebra. */
-.rotulo,
-.descripcion,
-.tecnologias,
-.enlaces,
-.puesto,
-.estudios,
-.invitacion,
-.etiqueta,
-.correo,
-.linkedin {
-  box-shadow: 0 0 0.5rem 0.25rem var(--velo);
+@media (hover: hover) and (pointer: fine) {
+  .pagina .enlaces a:hover,
+  .linkedin:hover {
+    background: var(--crema);
+    color: var(--tinta);
+  }
+
+  .correo:hover {
+    border-bottom-color: var(--tinta);
+  }
 }
 
-h1,
-h2 {
-  width: min-content;
-  font-stretch: var(--ancho-titular);
-  font-weight: 800;
-  letter-spacing: -0.015em;
+/* Sobre el cielo y las salas claras, el foco claro no se vería. */
+.contacto :focus-visible,
+.portada :focus-visible {
+  outline-color: var(--tinta);
+  box-shadow: none;
 }
 
-h2 {
-  margin: 0 0 0 -0.03em;
-  font-size: var(--texto-seccion);
-  line-height: 1;
-  border-radius: 0.5rem;
-  background: var(--velo-titular);
-  box-shadow: 0 0 0.5rem 0.25rem var(--velo-titular);
-}
-
-h1 {
-  /* Una palabra por línea, sin partir nunca el apellido. */
-  margin-left: -0.03em;
-  font-size: var(--texto-titular);
-  line-height: 1.05;
-  border-radius: 1rem;
-  background: var(--velo-titular);
-  box-shadow: 0 0 2rem 1rem var(--velo-titular);
-}
-
-.textos {
-  width: fit-content;
-  margin-top: var(--e-3);
-}
-
-.especialidad {
-  font-size: var(--texto-l);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.detalle {
-  max-width: 34ch;
-  text-wrap: balance;
-  margin-top: var(--e-1);
+@media (min-width: 48.01rem) {
+  .portada .izquierda {
+    display: none;
+  }
 }
 
 @media (max-width: 48rem) {
-  .torre-vigia {
-    display: flex;
-    flex-direction: column;
+  .portada {
+    min-height: 92svh;
+    padding-top: calc(44px + 3.25rem);
   }
 
-  .pomodoro,
-  .henry .proyecto {
-    display: block;
+  .portada .sol {
+    bottom: 18%;
+  }
+
+  .proyecto,
+  .grupo.henry,
+  .etapa,
+  .estudios {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proyecto {
+    margin-inline: calc(var(--margen) * -1);
+    padding: 2.25rem var(--margen) 2rem;
+  }
+
+  .grupo.henry .proyecto {
+    margin-inline: calc(var(--margen) * -1);
+  }
+
+  .etapa h3,
+  .estudios h3 {
+    grid-row: auto;
+  }
+
+  .etapa .descripcion {
+    grid-column: 1;
   }
 
   /* El buscador no se leería a este tamaño: en su lugar va la ficha del móvil. */
@@ -599,18 +999,19 @@ h1 {
     display: block;
     width: 72%;
     max-width: 326px;
-    margin-top: var(--e-4);
-    order: 1;
-  }
-
-  .reloj {
-    margin-top: var(--e-3);
   }
 }
 
-@media (max-width: 30rem) {
-  .especialidad {
-    /* La línea se parte en el «·», no a mitad de una especialidad. */
-    max-width: 14.4em;
+@media (prefers-reduced-motion: reduce) {
+  .contenido,
+  .titular,
+  .escena.lista canvas,
+  .acciones > *,
+  .mapa button::after {
+    transition: none;
+  }
+
+  .acciones > :active {
+    transform: none;
   }
 }

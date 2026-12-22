@@ -11,8 +11,9 @@ function navegadorEn(...idiomas: string[]) {
 
 beforeEach(() => {
   localStorage.clear()
-  // jsdom no tiene WebGL: todos estos tests ven la portada sin escena.
+  // jsdom no tiene WebGL: todos estos tests ven la versión en texto.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -20,7 +21,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('sin WebGL se ven el nombre, la especialidad y el enlace a GitHub', () => {
+test('sin WebGL aparece la versión en texto, con el nombre, la especialidad y el enlace a GitHub', () => {
   navegadorEn('es-ES')
   const { container } = render(<App />)
 
@@ -34,6 +35,8 @@ test('sin WebGL se ven el nombre, la especialidad y el enlace a GitHub', () => {
   )
   expect(screen.getByRole('region', { name: 'Proyectos' })).toBeDefined()
   expect(screen.getByRole('region', { name: 'Contacto' })).toBeDefined()
+  expect(screen.getByText(/^El mundo 3D no puede abrirse/)).toBeDefined()
+  expect(screen.queryByRole('link', { name: 'Ver en 3D' })).toBeNull()
   expect(container.querySelector('canvas')).toBeNull()
 })
 
@@ -221,4 +224,32 @@ test.each([
       'https://www.linkedin.com/in/deryam-arturo-cardenas-due%C3%B1as-829269256',
     ],
   ])
+})
+
+test.each([
+  [
+    'es',
+    ['Frontend', 'Backend', 'Backend', 'Datos', 'Frontend'],
+    [/POST \/transactions/, /JWT.*401/, /Express/, /PostgreSQL/, /vuelve al móvil/],
+    /DROP TABLE.*denegado/,
+    ['Suena', 'La IA contesta', 'Busca un hueco', 'Cita agendada'],
+  ],
+  [
+    'en',
+    ['Frontend', 'Backend', 'Backend', 'Data', 'Frontend'],
+    [/POST \/transactions/, /JWT.*401/, /Express/, /PostgreSQL/, /returns to the phone/],
+    /DROP TABLE.*denied/,
+    ['The business phone', 'The AI picks up', 'It looks for a free slot', 'Appointment booked'],
+  ],
+])('en %s la versión en texto cuenta lo que en la escena se juega', (lang, pisos, pasos, drop, llamada) => {
+  navegadorEn(lang)
+  render(<App />)
+
+  const [gastos, neurolead] = screen.getAllByRole('list')
+  const viaje = within(gastos).getAllByRole('listitem')
+  expect(viaje.map((li) => li.querySelector('.piso')?.textContent)).toEqual(pisos)
+  pasos.forEach((paso, i) => expect(viaje[i].textContent).toMatch(paso))
+  expect(screen.getByText(drop)).toBeDefined()
+  const fases = within(neurolead).getAllByRole('listitem')
+  llamada.forEach((fase, i) => expect(fases[i].textContent).toContain(fase))
 })

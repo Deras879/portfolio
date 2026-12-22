@@ -3,9 +3,7 @@ import ficha from './imagenes/torre-ficha.webp'
 import pomodoro from './imagenes/pomodoro.webp'
 import terraza from './imagenes/torre-terraza.webp'
 import terrazaMovil from './imagenes/torre-terraza-movil.webp'
-import type { Idioma } from './idioma.ts'
-
-type Texto = Record<Idioma, string>
+import type { Texto } from './idioma.ts'
 
 export interface Imagen {
   /** Clase que la coloca en la composición. */
@@ -31,21 +29,15 @@ export interface Proyecto {
 export interface Grupo {
   id: string
   titulo: Texto
-  /** Sigue bajo el mismo título, que se repite solo a la vista. */
-  continua?: boolean
-  /** Lado de la página por el que baja la fibra; el texto queda en el otro. */
-  carril: 'izquierda' | 'derecha'
   proyectos: Proyecto[]
 }
 
 const igual = (nombre: string): Texto => ({ es: nombre, en: nombre })
 
-/** La fibra cambia de lado entre un grupo y el siguiente. */
 export const GRUPOS: Grupo[] = [
   {
-    id: 'destacado',
+    id: 'propios',
     titulo: { es: 'Proyectos propios', en: 'Personal projects' },
-    carril: 'derecha',
     proyectos: [
       {
         id: 'torre-vigia',
@@ -89,14 +81,6 @@ export const GRUPOS: Grupo[] = [
           },
         ],
       },
-    ],
-  },
-  {
-    id: 'propios',
-    titulo: { es: 'Proyectos propios', en: 'Personal projects' },
-    continua: true,
-    carril: 'izquierda',
-    proyectos: [
       {
         id: 'gastos',
         nombre: { es: 'Control de gastos', en: 'Expense tracker' },
@@ -135,7 +119,6 @@ export const GRUPOS: Grupo[] = [
   {
     id: 'flowintelli',
     titulo: { es: 'En Flowintelli', en: 'At Flowintelli' },
-    carril: 'derecha',
     proyectos: [
       {
         id: 'neurolead',
@@ -151,7 +134,6 @@ export const GRUPOS: Grupo[] = [
   {
     id: 'henry',
     titulo: { es: 'Formación en Henry', en: 'Training at Henry' },
-    carril: 'izquierda',
     proyectos: [
       {
         id: 'countries',

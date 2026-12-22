@@ -1,6 +1,4 @@
-import type { Idioma } from './idioma.ts'
-
-type Texto = Record<Idioma, string>
+import type { Texto } from './idioma.ts'
 
 export interface Etapa {
   id: string
@@ -12,7 +10,7 @@ export interface Etapa {
 
 const FULL_STACK: Texto = { es: 'Desarrollador Full Stack', en: 'Full Stack Developer' }
 
-/** Del presente hacia atrás, hasta llegar a la fibra. */
+/** Del presente hacia atrás, hasta el primer oficio. */
 export const ETAPAS: Etapa[] = [
   {
     id: 'flowintelli',
@@ -34,19 +32,17 @@ export const ETAPAS: Etapa[] = [
       en: "Contributed to the front end of a client's web dashboard: login, admin panel and server-side pagination.",
     },
   },
-]
-
-/** El primer oficio: junto a él, la fibra vuelve a ser cable. */
-export const ORIGEN: Etapa = {
-  id: 'avaluz',
-  nombre: 'AVALUZ',
-  puesto: { es: 'Técnico de fibra óptica', en: 'Fiber optic technician' },
-  fechas: { es: 'jun 2023 – oct 2024', en: 'Jun 2023 – Oct 2024' },
-  descripcion: {
-    es: 'Instalé y mantuve redes de fibra óptica, coordiné un pequeño equipo y atendí a los clientes.',
-    en: 'Installed and maintained fiber optic networks, coordinated a small team and provided customer service.',
+  {
+    id: 'avaluz',
+    nombre: 'AVALUZ',
+    puesto: { es: 'Técnico de fibra óptica', en: 'Fiber optic technician' },
+    fechas: { es: 'jun 2023 – oct 2024', en: 'Jun 2023 – Oct 2024' },
+    descripcion: {
+      es: 'Instalé y mantuve redes de fibra óptica, coordiné un pequeño equipo y atendí a los clientes.',
+      en: 'Installed and maintained fiber optic networks, coordinated a small team and provided customer service.',
+    },
   },
-}
+]
 
 export const FORMACION = {
   titulo: { es: 'Formación e idiomas', en: 'Education and languages' },
