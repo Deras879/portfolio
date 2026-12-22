@@ -78,7 +78,7 @@ const mezclar = (a: number, b: number, t: number) => a + (b - a) * t
 export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
   const { ancho, unidad: u, margen, portada, proyectos, nombre, textos } = plano
   const { tituloProyectos, tituloContacto } = plano
-  const azar = crearAzar(598)
+  let azar = crearAzar(598)
   /** De píxeles de página a coordenadas 3D. */
   const en = (x: number, y: number, z = 0) => new Vector3((x - ancho / 2) / u, -y / u, z)
 
@@ -276,6 +276,7 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
   let contacto = 0
 
   COLORES.forEach((color, i) => {
+    azar = crearAzar(598 + i * 100)
     const angulo = (i / COLORES.length) * Math.PI * 2
     const fuera = new Vector3(Math.cos(angulo), 0, Math.sin(angulo))
     const largo = 0.55 + azar() * 0.75
@@ -296,6 +297,8 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
 
     const salida = curva.getTangent(1)
     for (let j = 0; j < HEBRAS_POR_TUBO; j++) {
+      // Semilla propia: si un texto cambia de ancho, solo se mueven las hebras que lo rozan.
+      azar = crearAzar(599 + i * 100 + j)
       const g = azar() * Math.PI * 2
       const inicio = curva
         .getPoint(0.96)
