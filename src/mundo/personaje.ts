@@ -8,6 +8,17 @@ const PIEL = '#c98d63'
 const TAMANO = 1.12
 const ALTURA_SALTO = 1.1
 
+/** Fuera del camino: cruzando el portal o de visita en el 602. */
+export interface Desvio {
+  x: number
+  y: number
+  z: number
+  /** Hacia dónde mira. */
+  giro: number
+  /** De 0, parado, a 1, andando. */
+  ritmo: number
+}
+
 interface Marcha {
   t: number
   /** Cuánto ha cambiado `t` desde el fotograma anterior. */
@@ -15,6 +26,9 @@ interface Marcha {
   delta: number
   seg: number
   pos: Vector3
+  desvio: Desvio | null
+  /** Respecto a su altura normal. */
+  tamano: number
 }
 
 /** El técnico: casco amarillo, chaleco y el carrete de cable a la espalda. */
@@ -70,23 +84,26 @@ export function crearPersonaje(escena: Scene, { mate }: Materiales, quieto: bool
   const prox = { x: 0, y: 0 }
 
   return {
+    raiz: yo,
     saltar() {
       if (salto <= 0 && !quieto) salto = 1
     },
     /** Devuelve `true` en el momento de aterrizar. */
-    actualizar({ t, dt, delta, seg, pos }: Marcha): boolean {
+    actualizar({ t, dt, delta, seg, pos, desvio, tamano }: Marcha): boolean {
       const avance = delta * LARGO
       punto(t + 0.002, prox)
       const [dx, dy] = [prox.x - pos.x, prox.y - pos.y]
       const enAscensor = pos.x > LX - 0.6 && pos.y > S2 + 0.05 && pos.y < CIMA
-      const trepa = Math.abs(dy) > Math.abs(dx) && !enAscensor
-      marcha = quieto ? 0 : amortiguar(marcha, dt ? Math.min(1, Math.abs(avance) / dt / 3) : 0, 10, dt)
+      const trepa = !desvio && Math.abs(dy) > Math.abs(dx) && !enAscensor
+      const ritmo = desvio ? desvio.ritmo : dt ? Math.min(1, Math.abs(avance) / dt / 3) : 0
+      marcha = quieto ? 0 : amortiguar(marcha, ritmo, 10, dt)
 
       const atras = avance < -0.0005 ? -1 : 1
       const sentido = (t > 0.999 ? -1 : dx >= 0 ? 1 : -1) * atras
-      const mira = enAscensor ? 0 : trepa ? Math.PI : sentido * MathUtils.lerp(0.55, 1.15, marcha)
+      const mira = desvio ? desvio.giro : enAscensor ? 0 : trepa ? Math.PI : sentido * MathUtils.lerp(0.55, 1.15, marcha)
       giro = quieto ? mira : amortiguar(giro, mira, 9, dt)
-      if (!enAscensor) paso += Math.abs(avance) * 2.6
+      if (desvio) paso += desvio.ritmo * dt * 11
+      else if (!enAscensor) paso += Math.abs(avance) * 2.6
       const o = Math.sin(paso) * marcha
 
       const antes = salto
@@ -94,8 +111,11 @@ export function crearPersonaje(escena: Scene, { mate }: Materiales, quieto: bool
       const aterriza = antes > 0 && salto === 0
       if (aterriza) aplasta = 1
       aplasta = amortiguar(aplasta, 0, 12, dt)
-      yo.position.set(pos.x, pos.y + Math.sin(salto * Math.PI) * ALTURA_SALTO, pos.z - (trepa ? 0.35 : 0))
-      yo.scale.set(TAMANO * (1 + aplasta * 0.1), TAMANO * (1 - aplasta * 0.14), TAMANO * (1 + aplasta * 0.1))
+      const { x, y, z } = desvio ?? pos
+      yo.position.set(x, y + Math.sin(salto * Math.PI) * ALTURA_SALTO, z - (trepa ? 0.35 : 0))
+      yo.visible = tamano > 0.01
+      const s = TAMANO * Math.max(0.01, tamano)
+      yo.scale.set(s * (1 + aplasta * 0.1), s * (1 - aplasta * 0.14), s * (1 + aplasta * 0.1))
       cuerpo.rotation.y = giro
       cuerpo.position.y = Math.abs(Math.cos(paso)) * 0.07 * marcha + (quieto ? 0 : Math.sin(seg * 2.2) * 0.012)
       const [piernas, brazos] = trepa ? [-0.5, -2.5] : [0, 0]
@@ -104,7 +124,7 @@ export function crearPersonaje(escena: Scene, { mate }: Materiales, quieto: bool
       brazoI.rotation.x = brazos + o * (trepa ? 0.5 : -0.8)
       brazoD.rotation.x = brazos - o * (trepa ? 0.5 : -0.8)
       // En la nube, saluda.
-      const saluda = t > 0.992
+      const saluda = t > 0.992 && !desvio
       if (saluda) brazoD.rotation.x = 0
       brazoD.rotation.z = saluda ? 2.6 + (quieto ? 0 : Math.sin(seg * 7) * 0.3) : 0
       bobina.rotation.x -= avance * 2

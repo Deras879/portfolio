@@ -1,98 +1,89 @@
-import { ConeGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader } from 'three'
-import terraza from '../../imagenes/torre-terraza.webp'
-import { LETRA } from '../letreros.ts'
+import { CapsuleGeometry, Color, ExtrudeGeometry, InstancedMesh, MathUtils, MeshStandardMaterial, Object3D, Shape } from 'three'
+import { crearLetrero } from '../letreros.ts'
 import type { Obra, Zona } from '../obra.ts'
 import { C } from '../paleta.ts'
 import { S1 } from '../plano.ts'
-import { ENCUADRES } from '../recorrido.ts'
-import { crearAzar, crearPantalla, Taller } from '../taller.ts'
+import { amortiguar, Taller } from '../taller.ts'
 
-const POMODORO = 25 * 60
+const PARED = -5.45
+const MARCO = '#0c5f61'
+const VENTANAS = [
+  [39.2, 4.1, 3.6, 3.4],
+  [31.6, 4.5, 2.6, 2.4],
+  [21, 4.3, 3.8, 3.2],
+  [10.2, 3.4, 5.6, 5.2],
+  [3.9, 4.7, 2.6, 2.2],
+] as const
+const INTERRUPTORES = [[40.4, 2], [31.3, 2.6], [29.8, 5.7], [22.2, 2.1], [13.7, 5.6], [6.7, 5.4]] as const
+/** Por dónde se mueve el cursor. */
+const [IZQUIERDA, DERECHA] = [2.6, 38]
 
-/** El piso turquesa: el globo de Countries, la Torre Vigía y el Pomodoro. */
-export function crearFrontend({ escena, materiales: { mate }, luces, quieto }: Obra): Zona {
+/** La pared del piso turquesa: una interfaz a medio montar que reacciona a quien pasa. */
+export function crearFrontend({ escena, materiales: { mate }, quieto }: Obra): Zona {
   const fijo = new Taller()
-
-  // Henry: el globo de Countries.
-  fijo.dentro(25.2, S1, -3.9, () => {
-    fijo.caja(2.6, 0.9, 1.6, '#0f5f66', 0, 0.45, 0).tubo(0.09, 0.09, 0.5, C.amarillo, 0, 1.1, 0)
-  })
-  const globo = new Group()
-  const mundo = new Taller().bola(1.05, '#2f7fd6', 0, 0, 0)
-  for (const [la, lo, s] of [[0.4, 0.2, 0.6], [-0.4, 0.6, 0.5], [0.5, 2, 0.7], [-0.1, 2.9, 0.55], [0.3, 4, 0.75], [-0.5, 4.9, 0.45], [0.9, 5.4, 0.4]]) {
-    mundo.bola(s, '#7fce7a', 0.546 * Math.cos(la) * Math.cos(lo), Math.sin(la) * 0.55, 0.546 * Math.cos(la) * Math.sin(lo))
+  for (const [x, y, w, h] of VENTANAS) {
+    fijo.caja(w, h, 0.12, '#128a84', x, S1 + y, PARED, 0.16)
+    fijo.caja(w, 0.42, 0.16, MARCO, x, S1 + y + h / 2 - 0.2, PARED + 0.02, 0.14)
+    ;[C.rojo, C.amarillo, C.menta].forEach((color, i) => {
+      fijo.tubo(0.085, 0.085, 0.06, color, x - w / 2 + 0.28 + i * 0.27, S1 + y + h / 2 - 0.2, PARED + 0.12, 18, { rx: Math.PI / 2 })
+    })
   }
-  mundo.malla(mate, globo)
-  globo.position.set(25.2, S1 + 2.25, -3.9)
-  globo.rotation.z = 0.35
-  escena.add(globo)
-
-  // Torre Vigía, sobre una base que gira.
-  const torre = new Group()
-  torre.position.set(17.8, S1 + 0.65, -3.4)
-  escena.add(torre)
-  fijo.tubo(2.1, 2.3, 0.6, C.crema, 17.8, S1 + 0.3, -3.4, 48)
-  const azar = crearAzar(11)
-  const plantas = new Taller()
-  const cristales = [new Taller(), new Taller()]
-  for (let p = 0; p < 9; p++) {
-    plantas.caja(2.3, 0.1, 2.3, '#e9f2ee', 0, p * 0.52, 0, 0.03).caja(1.9, 0.42, 1.9, '#24465a', 0, p * 0.52 + 0.26, 0, 0.02)
-    for (let c = 0; c < 4; c++) {
-      for (let v = 0; v < 3; v++) {
-        if (azar() < 0.3) continue
-        const cristal = cristales[azar() > 0.5 ? 1 : 0]
-        cristal.dentro(0, 0, 0, () => cristal.caja(0.44, 0.3, 0.03, C.luz, (v - 1) * 0.58, p * 0.52 + 0.26, 0.96, 0), {
-          ry: (c * Math.PI) / 2,
-        })
-      }
-    }
-  }
-  plantas.caja(2.3, 0.1, 2.3, '#e9f2ee', 0, 9 * 0.52, 0, 0.03).malla(mate, torre)
-  cristales[0].malla(luces.crear(C.luz, 'torre', 1.5), torre, false)
-  cristales[1].malla(luces.crear('#ffb45c', 'torre', 1.4), torre, false)
-  const enTorre = ENCUADRES.find((e) => e.id === 'torre')!.t
-
-  // La captura real, colgada como cartel.
-  fijo.caja(5, 3, 0.16, C.tinta, 13, S1 + 3.9, -5.2)
-  const foto = new TextureLoader().load(terraza)
-  foto.colorSpace = SRGBColorSpace
-  foto.anisotropy = 8
-  const cartel = new Mesh(new PlaneGeometry(4.75, 2.72), new MeshBasicMaterial({ map: foto }))
-  cartel.position.set(13, S1 + 3.9, -5.11)
-  escena.add(cartel)
-
-  // Pomodoro: un tomate que cuenta de verdad.
-  fijo.dentro(6.6, S1, -3.4, () => {
-    fijo.bola(1.55, C.rojo, 0, 1.4, 0, { sy: 0.86 })
-    for (let i = 0; i < 6; i++) {
-      const [c, s] = [Math.cos(i * 1.047), Math.sin(i * 1.047)]
-      fijo.pieza(new ConeGeometry(0.26, 1.1, 8), '#3f9b52', c * 0.42, 2.72, s * 0.42, { rx: s * 1.35, rz: -c * 1.35 })
-    }
-    fijo.tubo(0.08, 0.12, 0.5, '#2c7440', 0, 2.95, 0).caja(2.1, 0.98, 0.3, C.tinta, 0, 1.35, 1.42)
+  for (let i = 0; i < 3; i++) fijo.caja(2.4 - i * 0.6, 0.2, 0.08, C.menta, 20.4 - i * 0.3, S1 + 4.9 - i * 0.42, PARED + 0.08)
+  ;[C.rojo, C.amarillo, C.back, C.datos, C.crema].forEach((color, i) => {
+    fijo.caja(0.4, 0.4, 0.1, color, 2.95 + i * 0.47, S1 + 4.55, PARED + 0.12)
   })
   fijo.malla(mate, escena)
-  const reloj = crearPantalla(1.95, 0.84, 220, escena, 6.6, S1 + 1.35, -1.82)
-  let segundo = -1
-  const contar = (seg: number) => {
-    const quedan = POMODORO - (Math.floor(seg) % POMODORO)
-    if (quedan === segundo) return
-    segundo = quedan
-    const { g, ancho, alto } = reloj
-    g.fillStyle = C.tinta
-    g.fillRect(0, 0, ancho, alto)
-    g.fillStyle = C.crema
-    g.font = `900 ${alto * 0.78}px ${LETRA}`
-    g.textAlign = 'center'
-    const dos = (n: number) => String(n).padStart(2, '0')
-    g.fillText(`${dos(Math.floor(quedan / 60))}:${dos(quedan % 60)}`, ancho / 2, alto * 0.77)
-    reloj.textura.needsUpdate = true
+  crearLetrero('Aa', escena, 38.2, S1 + 4, PARED + 0.1, { alto: 1.5, color: C.menta })
+
+  // Los interruptores se encienden cuando pasa el técnico.
+  const cuerpos = new InstancedMesh(new CapsuleGeometry(0.27, 0.6, 6, 18), new MeshStandardMaterial({ roughness: 0.7 }), INTERRUPTORES.length)
+  const botones = new InstancedMesh(new Taller().bola(0.235, C.crema, 0, 0, 0).geometria(), mate, INTERRUPTORES.length)
+  cuerpos.castShadow = cuerpos.receiveShadow = botones.castShadow = botones.receiveShadow = true
+  escena.add(cuerpos, botones)
+  const o = new Object3D()
+  const [apagado, encendido, tono] = [new Color(MARCO), new Color(C.amarillo), new Color()]
+  const valores = INTERRUPTORES.map(() => 0)
+  const poner = (i: number) => {
+    const [x, y] = INTERRUPTORES[i]
+    o.position.set(x, S1 + y, PARED + 0.14)
+    o.rotation.z = Math.PI / 2
+    o.scale.set(1, 1, 0.45)
+    o.updateMatrix()
+    cuerpos.setMatrixAt(i, o.matrix)
+    cuerpos.setColorAt(i, tono.lerpColors(apagado, encendido, valores[i]))
+    o.position.set(x - 0.3 + valores[i] * 0.6, S1 + y, PARED + 0.3)
+    o.scale.setScalar(1)
+    o.updateMatrix()
+    botones.setMatrixAt(i, o.matrix)
+    cuerpos.instanceMatrix.needsUpdate = botones.instanceMatrix.needsUpdate = true
+    cuerpos.instanceColor!.needsUpdate = true
   }
+  INTERRUPTORES.forEach((_, i) => poner(i))
+  cuerpos.computeBoundingSphere()
+  botones.computeBoundingSphere()
+
+  // Un cursor enorme que lo sigue por la pared.
+  const flecha = new Shape()
+  ;[[0, 0], [0, -1.5], [0.36, -1.16], [0.62, -1.72], [0.88, -1.6], [0.62, -1.06], [1.08, -1.06]].forEach(([x, y], i) => {
+    flecha[i ? 'lineTo' : 'moveTo'](x, y)
+  })
+  const cursor = new Taller()
+    .pieza(new ExtrudeGeometry(flecha, { depth: 0.1, bevelSize: 0.05, bevelThickness: 0.04, bevelSegments: 2 }), C.crema)
+    .malla(mate, escena)
+  cursor.position.set(DERECHA, S1 + 5.9, PARED + 0.35)
 
   return {
-    actualizar({ seg, t }) {
-      globo.rotation.y = quieto ? 0.6 : seg * 0.5
-      torre.rotation.y = quieto ? 0.5 : 0.5 + (t - enTorre) * 26 + seg * 0.08
-      contar(seg)
+    actualizar({ dt, seg, pos }) {
+      const aqui = pos.y < -2 && pos.y > S1 - 0.8
+      INTERRUPTORES.forEach(([x], i) => {
+        const meta = aqui && pos.x < x + 1.2 ? 1 : 0
+        if (valores[i] === meta) return
+        valores[i] = quieto || Math.abs(meta - valores[i]) < 0.005 ? meta : amortiguar(valores[i], meta, 9, dt)
+        poner(i)
+      })
+      const meta = aqui ? MathUtils.clamp(pos.x - 2.6, IZQUIERDA, DERECHA) : DERECHA
+      cursor.position.x = quieto ? meta : amortiguar(cursor.position.x, meta, 1.6, dt)
+      if (!quieto) cursor.position.y = S1 + 5.9 + Math.sin(seg * 1.3) * 0.16
     },
   }
 }

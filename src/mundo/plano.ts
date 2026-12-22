@@ -11,6 +11,11 @@ export const CIMA = 13
 /** Fondo por el que camina el personaje. */
 export const ZP = -1.3
 
+/** Centro del portal de Rick and Morty, y profundidad a la que se cruza. */
+export const PORTAL = { x: 33.7, z: -3.3 }
+/** La ventana del 602 en la fachada de la Torre Vigía. */
+export const VENTANA = { x: 26, y: S1 + 3.36 }
+
 /** Huecos excavados en la tierra: x0, x1, y0, y1. */
 export const HUECOS = [
   [BX - 1.1, BX + 1.1, -2.2, 0],

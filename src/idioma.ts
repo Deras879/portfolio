@@ -25,6 +25,8 @@ export const TEXTOS = {
     escena: 'Escena 3D: un técnico de fibra baja desde la calle hasta la base de datos',
     paradas: 'Paradas',
     irA: 'Ir a',
+    habitaciones: 'Habitaciones',
+    escenaLoft: 'Escena 3D: el técnico recorre un loft con salón, cocina y dormitorio',
   },
   en: {
     especialidad: 'Full Stack Developer · Applied AI',
@@ -46,6 +48,8 @@ export const TEXTOS = {
     escena: '3D scene: a fiber technician goes down from the street to the database',
     paradas: 'Stops',
     irA: 'Go to',
+    habitaciones: 'Rooms',
+    escenaLoft: '3D scene: the technician walks through a loft with a living room, kitchen and bedroom',
   },
 } as const
 

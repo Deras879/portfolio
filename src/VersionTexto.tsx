@@ -6,6 +6,8 @@ import { PARADAS, PASOS } from './paradas.ts'
 import { GRUPOS, type Proyecto } from './proyectos.ts'
 import { ETAPAS, FORMACION } from './trayectoria.ts'
 
+const esRelato = (id: string): id is keyof typeof PASOS => id in PASOS
+
 /** Lo que en la escena se ve jugando, contado paso a paso. */
 function Pasos({ de, idioma }: { de: keyof typeof PASOS; idioma: Idioma }) {
   const { titulo, pasos, nota } = PASOS[de]
@@ -59,7 +61,7 @@ function Ficha({ proyecto, idioma }: { proyecto: Proyecto; idioma: Idioma }) {
           <img src={src} width={ancho} height={alto} alt={alt[idioma]} loading="lazy" decoding="async" />
         </picture>
       ))}
-      {id === 'gastos' || id === 'neurolead' ? <Pasos de={id} idioma={idioma} /> : null}
+      {esRelato(id) ? <Pasos de={id} idioma={idioma} /> : null}
     </article>
   )
 }

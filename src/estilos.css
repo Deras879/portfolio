@@ -181,7 +181,7 @@ button {
 /* ---------- el mundo ---------- */
 
 .recorrido {
-  height: 1750vh;
+  height: 2100vh;
   pointer-events: none;
 }
 
@@ -218,6 +218,40 @@ button {
 .mundo .tecnico {
   left: 5vw;
   bottom: 8%;
+}
+
+/* El resplandor de la ventana: tapa el paso de la calle al 602 y vuelta. */
+.velo {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  background: #ffd98a;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--salida);
+}
+
+.velo.echado {
+  opacity: 1;
+}
+
+/* Durante la visita la página no se mueve, y la barra de desplazamiento guarda su sitio. */
+.de-visita {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.de-visita .escena canvas {
+  touch-action: none;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .titular {
@@ -304,9 +338,8 @@ button {
   margin-top: 0.375rem;
 }
 
-/* Sitio para dos líneas: que la tarjeta no salte mientras se cuenta un viaje. */
-.en-gastos .relato:not(:empty),
-.en-neurolead .relato:not(:empty) {
+/* Sitio para dos líneas: que la tarjeta no salte mientras se cuenta algo. */
+.tarjeta:not(.saludo) .relato:not(:empty) {
   min-height: 2.9em;
 }
 
@@ -330,13 +363,19 @@ button {
 }
 
 .acciones {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto auto;
   gap: 0.5rem;
 }
 
 .acciones:empty {
   display: none;
+}
+
+/* El primero manda; el que se queda sin pareja ocupa toda la fila. */
+.acciones > :first-child,
+.acciones > :nth-child(2):last-child {
+  grid-column: 1 / -1;
 }
 
 .acciones > * {
@@ -392,14 +431,14 @@ button {
   }
 }
 
-/* El mapa: el cable con un nudo por parada. */
+/* El mapa: el cable con un nudo por parada o por habitación. */
 .mapa {
   position: fixed;
   top: 50%;
   right: 0.5rem;
   display: grid;
   width: 44px;
-  margin-top: -11.25rem;
+  transform: translateY(-50%);
 }
 
 .mapa::before {
@@ -481,13 +520,14 @@ button {
     position: relative;
     top: auto;
     right: auto;
-    grid-template-columns: repeat(9, 1fr);
+    grid-template-columns: repeat(var(--n), 1fr);
     width: auto;
     margin: 0 0.25rem;
+    transform: none;
   }
 
   .mapa::before {
-    inset: calc(50% - 1px) 5.5% auto;
+    inset: calc(50% - 1px) calc(50% / var(--n)) auto;
     width: auto;
     height: 3px;
     background: #6b3160;
@@ -532,16 +572,7 @@ button {
   }
 
   .acciones {
-    flex-flow: row wrap;
     margin-top: 0.75rem;
-  }
-
-  .acciones > * {
-    flex: 1 1 auto;
-  }
-
-  .acciones > .primero {
-    flex-basis: 100%;
   }
 }
 
@@ -566,7 +597,7 @@ button {
   }
 
   .acciones {
-    flex-direction: row;
+    display: flex;
   }
 
   .mover {
@@ -673,6 +704,8 @@ button {
 }
 
 .torre-vigia,
+.torneo,
+.inventario,
 .pomodoro {
   --piso: var(--frontend);
 }
@@ -1020,6 +1053,7 @@ button {
   .contenido,
   .titular,
   .escena.lista canvas,
+  .velo,
   .acciones > *,
   .mapa button::after {
     transition: none;

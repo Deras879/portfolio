@@ -13,11 +13,13 @@ export interface Visita {
   sala: number
   noche: boolean
   reservada: boolean
+  /** Se acaba de reservar y todavía no se ha hecho nada más. */
+  recien: boolean
 }
 
 /** Con «reducir movimiento» no hay viaje hasta la ventana ni velo: se entra y se sale de un corte. */
 export function crearTorre({ pausado = false } = {}) {
-  let visita: Visita = { fase: 'fuera', sala: 0, noche: false, reservada: false }
+  let visita: Visita = { fase: 'fuera', sala: 0, noche: false, reservada: false, recien: false }
   let resta = 0
   const cambiar = (cambio: Partial<Visita>) => {
     visita = { ...visita, ...cambio }
@@ -36,7 +38,7 @@ export function crearTorre({ pausado = false } = {}) {
     },
     entrar() {
       if (visita.fase !== 'fuera') return false
-      cambiar({ sala: 0, noche: false })
+      cambiar({ sala: 0, noche: false, recien: false })
       return pasarA(pausado ? 'dentro' : 'acerca')
     },
     /** Siempre responde: a medio entrar, da media vuelta. */
@@ -46,10 +48,10 @@ export function crearTorre({ pausado = false } = {}) {
     },
     irA(sala: number) {
       if (!dentro() || !(sala in SALAS) || sala === visita.sala) return false
-      return cambiar({ sala })
+      return cambiar({ sala, recien: false })
     },
-    alternarLuz: () => dentro() && cambiar({ noche: !visita.noche }),
-    reservar: () => dentro() && !visita.reservada && cambiar({ reservada: true }),
+    alternarLuz: () => dentro() && cambiar({ noche: !visita.noche, recien: false }),
+    reservar: () => dentro() && !visita.reservada && cambiar({ reservada: true, recien: true }),
     avanzar(dt: number) {
       if (!resta) return
       resta = Math.max(0, resta - dt)

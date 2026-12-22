@@ -82,6 +82,26 @@ export const GRUPOS: Grupo[] = [
         ],
       },
       {
+        id: 'torneo',
+        nombre: { es: 'Torneo', en: 'Tournament' },
+        descripcion: {
+          es: 'App para montar una Champions de FC 26 entre amigos: sorteo, partidos, goleadores y palmarés.',
+          en: 'An app to run an FC 26 Champions League with friends: draw, matches, top scorers and past winners.',
+        },
+        tecnologias: 'React Native · Expo · Zustand',
+        codigo: 'https://github.com/Deras879/UEFA_CL',
+      },
+      {
+        id: 'inventario',
+        nombre: { es: 'Inventario', en: 'Inventory' },
+        descripcion: {
+          es: 'App de prueba para llevar un almacén con la cámara del móvil: lee el código de barras y suma o resta existencias.',
+          en: 'A test app that keeps stock with the phone camera: it reads the barcode and adds or subtracts units.',
+        },
+        tecnologias: 'React Native · Expo',
+        codigo: 'https://github.com/Deras879/Inventory-App',
+      },
+      {
         id: 'gastos',
         nombre: { es: 'Control de gastos', en: 'Expense tracker' },
         descripcion: {

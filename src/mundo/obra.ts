@@ -1,7 +1,12 @@
 import { Color, MeshStandardMaterial, type Box3, type Object3D, type Scene, type Vector3 } from 'three'
 import type { Idioma } from '../idioma.ts'
+import type { Inventario } from '../logica/inventario.ts'
 import type { Llamada } from '../logica/llamada.ts'
 import type { Peticiones } from '../logica/peticiones.ts'
+import type { Pomodoro } from '../logica/pomodoro.ts'
+import type { Portal } from '../logica/portal.ts'
+import type { Torneo } from '../logica/torneo.ts'
+import type { Torre } from '../logica/torre.ts'
 import type { Accion } from '../paradas.ts'
 import { C } from './paleta.ts'
 import { ENCUADRES, type ParadaId } from './recorrido.ts'
@@ -30,6 +35,11 @@ export interface Obra {
   luces: Luces
   peticiones: Peticiones
   llamada: Llamada
+  portal: Portal
+  torre: Torre
+  torneo: Torneo
+  inventario: Inventario
+  pomodoro: Pomodoro
   /** «Reducir movimiento»: nada gira, vibra ni se desplaza solo. */
   quieto: boolean
   pulsables: { parada: ParadaId; accion: Accion; caja: Box3 }[]

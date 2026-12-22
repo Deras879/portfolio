@@ -20,6 +20,10 @@ export function crearPortal({ pausado = false } = {}) {
     get cruzando() {
       return segundos >= 0
     },
+    /** Si ya ha salido del portal y camina de vuelta. */
+    get vuelve() {
+      return segundos >= VUELTA
+    },
     /** De 0, en el camino, a 1, dentro del portal. */
     get cerca() {
       if (segundos < 0) return 0
