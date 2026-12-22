@@ -18,6 +18,8 @@
   --texto-l: clamp(1.25rem, 1rem + 1.1vw, 2.75rem);
   --texto-menor: clamp(1.75rem, 1.4rem + 1.2vw, 3rem);
   --texto-proyecto: clamp(2.5rem, 1.6rem + 3.6vw, 6.5rem);
+  --texto-etapa: clamp(1.9rem, 1rem + 3.2vw, 5.5rem);
+  --texto-correo: clamp(2rem, 1rem + 4.6vw, 8rem);
   --texto-destacado: clamp(3.25rem, 1.6rem + 7vw, 11rem);
   --texto-seccion: clamp(3.5rem, min(10vw, 18vh), 15rem);
   --texto-titular: clamp(5.25rem, min(15.5vw, 27vh), 25rem);
@@ -32,6 +34,8 @@
   --carril: clamp(4.25rem, 17vw, 24rem);
   /* Hueco en el que la fibra cruza de un lado a otro: cabe el haz entero. */
   --cruce: max(15rem, min(32vw, 52svh));
+  /* La unidad con la que la escena mide el cable (src/escena/escena.ts). */
+  --unidad: max(66px, min(10vw, 100svh / 6.3));
 }
 
 *,
@@ -135,8 +139,7 @@ main {
 }
 
 .proyectos {
-  /* Abajo, sitio para que el haz se ordene antes de Contacto. */
-  padding: 22svh 0 var(--cruce);
+  padding: 22svh 0 0;
 }
 
 .proyectos > h2 {
@@ -355,9 +358,135 @@ h4 {
   margin-top: var(--e-4);
 }
 
+/* Trayectoria: una línea por etapa, con el nombre y las fechas a la misma voz. */
+.trayectoria h2 {
+  margin-bottom: 0.45em;
+}
+
+.etapa + .etapa {
+  margin-top: var(--e-4);
+}
+
+.hito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4em;
+  width: fit-content;
+  font-size: var(--texto-etapa);
+  font-stretch: var(--ancho-titular);
+  line-height: 1.05;
+  border-radius: 0.5rem;
+  background: var(--velo-titular);
+  box-shadow: 0 0 0.5rem 0.25rem var(--velo-titular);
+}
+
+.hito h3 {
+  font-size: inherit;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.fechas {
+  font-weight: 350;
+}
+
+.relato {
+  max-width: 40rem;
+  margin-top: var(--e-1);
+}
+
+.puesto {
+  font-weight: 700;
+}
+
+/* AVALUZ: el cable cruza la página y se abre encima, como en la portada. */
+.origen {
+  margin-top: calc(var(--cruce) + var(--unidad) * 0.6);
+  padding-top: calc(var(--unidad) * 0.9);
+}
+
+.avaluz h3 {
+  font-size: var(--texto-destacado);
+  line-height: 0.95;
+}
+
+.estudios {
+  width: fit-content;
+  margin-top: var(--e-4);
+  font-size: var(--texto-nota);
+}
+
+.estudios h3 {
+  font-size: inherit;
+}
+
+/* Contacto: el haz baja junto al texto y la diagonal se abre debajo. */
 .contacto {
-  min-height: max(100svh, 34rem);
-  padding: 14svh var(--margen) var(--margen);
+  position: relative;
+  margin-top: var(--cruce);
+  padding-left: var(--margen);
+  padding-bottom: calc(var(--unidad) * 3.2 + var(--margen));
+}
+
+.contacto > .carril {
+  bottom: auto;
+  height: var(--unidad);
+}
+
+.cierre {
+  width: fit-content;
+}
+
+.invitacion {
+  max-width: 34ch;
+  margin-top: var(--e-3);
+  font-size: var(--texto-l);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.etiqueta {
+  margin-top: var(--e-3);
+  font-size: var(--texto-nota);
+  font-weight: 650;
+}
+
+.correo,
+.linkedin {
+  display: block;
+  width: fit-content;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.correo {
+  margin-left: -0.03em;
+  padding: 0.1em 0;
+  font-size: var(--texto-correo);
+  font-stretch: var(--ancho-titular);
+  font-weight: 800;
+  line-height: 1.15;
+  text-decoration-thickness: 0.05em;
+  cursor: pointer;
+  user-select: text;
+}
+
+.linkedin {
+  min-width: 44px;
+  min-height: 44px;
+  margin-top: var(--e-1);
+  font-weight: 700;
+  line-height: 44px;
+  text-decoration-thickness: 2px;
+}
+
+.correo:hover {
+  text-decoration-thickness: 0.1em;
+}
+
+.linkedin:hover {
+  text-decoration-thickness: 4px;
 }
 
 /* Velo: las hebras se atenúan justo detrás del texto, mida lo que mida. */
@@ -368,7 +497,13 @@ h4 {
 .rotulo,
 .descripcion,
 .tecnologias,
-.enlaces {
+.enlaces,
+.puesto,
+.estudios,
+.invitacion,
+.etiqueta,
+.correo,
+.linkedin {
   width: fit-content;
   border-radius: 1rem;
   background: var(--velo);
@@ -379,7 +514,13 @@ h4 {
 .rotulo,
 .descripcion,
 .tecnologias,
-.enlaces {
+.enlaces,
+.puesto,
+.estudios,
+.invitacion,
+.etiqueta,
+.correo,
+.linkedin {
   box-shadow: 0 0 0.5rem 0.25rem var(--velo);
 }
 
@@ -453,12 +594,6 @@ h1 {
 
   .reloj {
     margin-top: var(--e-3);
-  }
-}
-
-@media (max-aspect-ratio: 1) {
-  .contacto {
-    min-height: max(66svh, 30rem);
   }
 }
 

@@ -36,8 +36,8 @@ function pagina(ancho: number, alto: number): Plano {
     nombre: caja(margen, 80, movil ? 275 : 650, movil ? 160 : 360),
     textos: caja(margen, movil ? 270 : 520, movil ? 280 : 600, 100),
     tituloProyectos: caja(margen, alto + 176, movil ? 200 : 460, 100),
-    tituloContacto: caja(margen, fin + 110, movil ? 175 : 400, 100),
-    carriles: grupos.map((g) => g.carril),
+    contacto: caja(margen, fin, movil ? 270 : 760, 420),
+    carriles: [...grupos.map((g) => g.carril), caja(ancho - franja, fin, franja, unidad)],
     destinos: grupos.flatMap((g) => g.titulos),
     obstaculos: grupos.flatMap((g) => g.texto),
   }
@@ -67,7 +67,7 @@ test.each([
     expect(cerca).toHaveLength(1)
   }
 
-  const textos = [...plano.destinos, ...plano.obstaculos]
+  const textos = [...plano.destinos, ...plano.obstaculos, plano.contacto]
   const tapados = hebras
     .flatMap((h) => h.puntos.map(enPagina))
     .filter(({ x, y }) => textos.some((c) => x > c.izq && x < c.der && y > c.arriba && y < c.abajo))

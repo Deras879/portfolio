@@ -83,7 +83,7 @@ function texturaCaminos(hebras: Hebra[], puntos: number) {
 function medir(pagina: HTMLElement): Plano {
   const origen = pagina.getBoundingClientRect()
   const cajas = (nombre: string): Caja[] =>
-    [...pagina.querySelectorAll(`[data-fibra="${nombre}"]`)]
+    [...pagina.querySelectorAll(`[data-fibra~="${nombre}"]`)]
       .map((e) => e.getBoundingClientRect())
       // Lo que esta pantalla no muestra no mide nada.
       .filter((r) => r.width > 0)
@@ -105,7 +105,7 @@ function medir(pagina: HTMLElement): Plano {
     textos,
     nombre: caja('nombre'),
     tituloProyectos: caja('tituloProyectos'),
-    tituloContacto: caja('tituloContacto'),
+    contacto: caja('contacto'),
     carriles: cajas('carril'),
     destinos: cajas('destino'),
     obstaculos: cajas('obstaculo'),

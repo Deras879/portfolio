@@ -44,7 +44,8 @@ export interface Plano {
   /** Especialidad y detalle. */
   textos: Caja
   tituloProyectos: Caja
-  tituloContacto: Caja
+  /** Título, frase y enlaces de Contacto. */
+  contacto: Caja
   /** Franjas libres por las que baja el haz, de arriba abajo. */
   carriles: Caja[]
   /** Nombres de proyecto: a cada uno le llega una hebra. */
@@ -94,7 +95,7 @@ export interface Cable {
 
 export function crearCable(plano: Plano): Cable {
   const { ancho, unidad: u, margen, portada, nombre, textos } = plano
-  const { tituloProyectos, tituloContacto, carriles, destinos, obstaculos } = plano
+  const { tituloProyectos, contacto: cierre, carriles, destinos, obstaculos } = plano
   let azar = crearAzar(598)
   /** De píxeles de página a coordenadas 3D. */
   const en = (x: number, y: number, z = 0) => new Vector3((x - ancho / 2) / u, -y / u, z)
@@ -122,17 +123,14 @@ export function crearCable(plano: Plano): Cable {
     },
   ]
 
-  // La vuelta final, en U, cabe entre el título de Contacto y el borde derecho.
-  const anchoVuelta = Math.min(2.4, (ancho * 0.94 - tituloContacto.der) / u - 0.4)
+  // La vuelta final: las hebras bajan en columnas entre el texto de Contacto y el borde
+  // derecho, y giran bajo él. En pantallas estrechas la vuelta es más alta que ancha.
+  const altoVuelta = 2.4
+  const anchoVuelta = Math.max(0.3, Math.min(altoVuelta, (ancho * 0.94 - cierre.der) / u - 0.4))
   const radioVuelta = 0.45
-  const centro = en(ancho * 0.94, tituloContacto.abajo + 0.75 * u)
+  const centro = en(ancho * 0.94, cierre.abajo + 0.75 * u)
   centro.x -= anchoVuelta + radioVuelta
   centro.y += radioVuelta
-  const entrada = new Vector3(
-    Math.min(0, centro.x - 0.9),
-    centro.y + radioVuelta + anchoVuelta + 0.5,
-    0,
-  )
 
   // El cauce: por dónde baja el haz. `ancho` es la parte de su grosor natural que conserva.
   const medioTitulo = (tituloProyectos.arriba + tituloProyectos.abajo) / 2
@@ -174,7 +172,6 @@ export function crearCable(plano: Plano): Cable {
       tramos.push({ p, ancho: cabe })
     }
   })
-  tramos.push({ p: entrada, ancho: 1 })
 
   const cauce = new CatmullRomCurve3(
     tramos.map(({ p }) => p),
@@ -240,7 +237,7 @@ export function crearCable(plano: Plano): Cable {
 
   const suave = (puntos: Vector3[]) => new CatmullRomCurve3(puntos, false, 'centripetal')
   const cajas = [nombre, textos, tituloProyectos]
-  const todo = [...cajas, tituloContacto, ...destinos, ...obstaculos]
+  const todo = [...cajas, cierre, ...destinos, ...obstaculos]
 
   /** Hebra corta: se abre y cae, sin salir de la portada. */
   function enPortada(inicio: Vector3, salida: Vector3) {
@@ -347,33 +344,36 @@ export function crearCable(plano: Plano): Cable {
     })
   }
 
-  /** Las últimas giran en paralelo bajo Contacto y acaban en diagonal, en orden. */
+  /** Las últimas bajan en orden junto a Contacto, giran en paralelo y acaban en diagonal. */
   function enContacto(inicio: Vector3, salida: Vector3, k: number) {
     const parte = k / (HEBRAS_EN_CONTACTO - 1)
-    const radio = radioVuelta + parte * anchoVuelta
+    const radioX = radioVuelta + parte * anchoVuelta
+    const radioY = radioVuelta + parte * altoVuelta
     const fin = mezclar(en(margen, 0).x, centro.x, parte * 0.8)
     return porElCauce(
       inicio,
       salida,
       largoCauce,
-      () => {
+      (p) => {
         // Arcos concéntricos, como los carriles de una pista: ninguna hebra se cruza.
-        const arco = (grados: number, sube = 0) => {
+        const x = centro.x + radioX
+        const baja = p.y - centro.y
+        const columna = [
+          new Vector3(mezclar(p.x, x, 0.5), p.y - Math.min(0.9, baja * 0.3), p.z / 2),
+          ...[0.55, 0.7, 0.85].map((a) => new Vector3(x, p.y - baja * a, 0)),
+        ]
+        const curva = [0, 22, 45, 68, 90].map((grados) => {
           const g = (grados * Math.PI) / 180
           return new Vector3(
-            centro.x + Math.cos(g) * radio,
-            centro.y + sube + Math.sin(g) * radio,
+            centro.x + Math.cos(g) * radioX,
+            centro.y - Math.sin(g) * radioY,
             0,
           )
-        }
-        const curva = [
-          ...[55, 37, 18, 0].map((g) => arco(g, 0.4)),
-          ...[0, -22, -45, -68, -90].map((g) => arco(g)),
-        ]
+        })
         const recta = [0.33, 0.66, 1].map(
-          (a) => new Vector3(mezclar(centro.x, fin, a), centro.y - radio, 0),
+          (a) => new Vector3(mezclar(centro.x, fin, a), centro.y - radioY, 0),
         )
-        return [...curva, ...recta]
+        return [...columna, ...curva, ...recta]
       },
       1,
     )

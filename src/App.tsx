@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react'
 import Fibra from './Fibra.tsx'
 import Proyectos from './Proyectos.tsx'
+import Trayectoria from './Trayectoria.tsx'
 import { idiomaInicial, recordarIdioma, TEXTOS, type Idioma } from './idioma.ts'
 
 const IDIOMAS: { codigo: Idioma; nombre: string }[] = [
   { codigo: 'es', nombre: 'Español' },
   { codigo: 'en', nombre: 'English' },
 ]
+
+const CORREO = 'derycard59@gmail.com'
+const LINKEDIN = 'https://www.linkedin.com/in/deryam-arturo-cardenas-due%C3%B1as-829269256'
 
 function App() {
   const [idioma, setIdioma] = useState(idiomaInicial)
@@ -56,11 +60,30 @@ function App() {
           </h2>
           <Proyectos idioma={idioma} />
         </section>
-        {/* Provisional: su contenido llega en otro issue. */}
-        <section className="contacto" aria-labelledby="contacto">
-          <h2 id="contacto" data-fibra="tituloContacto">
-            {textos.contacto}
-          </h2>
+        <section className="trayectoria" aria-labelledby="trayectoria">
+          <Trayectoria idioma={idioma} />
+        </section>
+        <section className="contacto carril-derecha" aria-labelledby="contacto">
+          <div className="carril" data-fibra="carril" aria-hidden="true" />
+          <div className="cierre" data-fibra="contacto">
+            <h2 id="contacto">{textos.contacto}</h2>
+            <p className="invitacion">{textos.invitacion}</p>
+            <p className="etiqueta" id="correo">
+              {textos.correo}
+            </p>
+            {/* Sin arrastre, el ratón selecciona el correo en vez de mover el enlace. */}
+            <a
+              className="correo"
+              href={`mailto:${CORREO}`}
+              draggable={false}
+              aria-describedby="correo"
+            >
+              {CORREO}
+            </a>
+            <a className="linkedin" href={LINKEDIN}>
+              LinkedIn
+            </a>
+          </div>
         </section>
       </main>
     </div>
