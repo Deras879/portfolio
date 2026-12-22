@@ -36,6 +36,7 @@
 }
 
 html {
+  color-scheme: dark;
   background: var(--tinta);
   scrollbar-color: var(--amarillo) var(--tinta);
 }
@@ -59,6 +60,11 @@ ol {
 ::selection {
   background: var(--amarillo);
   color: var(--tinta);
+}
+
+a,
+button {
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -534,12 +540,21 @@ ol {
   .acciones > * {
     flex: 1 1 auto;
   }
+
+  .acciones > .primero {
+    flex-basis: 100%;
+  }
 }
 
 /* Móvil tumbado: la tarjeta deja libre casi toda la altura. */
 @media (max-height: 30rem) and (min-width: 40rem) {
   .pie {
     bottom: 0.5rem;
+    width: calc(100% - 1.5rem);
+  }
+
+  .relato {
+    font-size: 0.9375rem;
   }
 
   .tarjeta {

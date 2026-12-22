@@ -34,18 +34,19 @@ export function crearLetrero(texto: string, padre: Object3D, x: number, y: numbe
   g.fillText(texto, 12, PX)
 
   const escala = alto / PX
-  const material = (tono: string) =>
-    new MeshStandardMaterial({ map: textura, color: tono, alphaTest: 0.4, alphaToCoverage: true, roughness: 0.8 })
+  const material = (tono: string, alphaToCoverage: boolean) =>
+    new MeshStandardMaterial({ map: textura, color: tono, alphaTest: 0.4, alphaToCoverage, roughness: 0.8 })
   const plano = (en: number) => new PlaneGeometry(w * escala, h * escala).translate((w * escala) / 2, 0, en)
 
   const grupo = new Group()
-  const cara = new Mesh(plano(0), material(color))
+  const cara = new Mesh(plano(0), material(color, true))
   cara.receiveShadow = true
   grupo.add(cara)
   if (capas > 1) {
     const planos = Array.from({ length: capas - 1 }, (_, i) => plano(-(fondo * (i + 1)) / (capas - 1)))
-    const lado = new Mesh(mergeGeometries(planos), material(canto))
-    lado.castShadow = lado.receiveShadow = true
+    // Con bordes suavizados, el canto dejaría ver lo de detrás; con sombra propia, saldría a rayas.
+    const lado = new Mesh(mergeGeometries(planos), material(canto, false))
+    lado.castShadow = true
     grupo.add(lado)
     planos.forEach((p) => p.dispose())
   }

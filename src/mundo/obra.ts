@@ -5,7 +5,6 @@ import type { Peticiones } from '../logica/peticiones.ts'
 import type { Accion } from '../paradas.ts'
 import { C } from './paleta.ts'
 import { ENCUADRES, type ParadaId } from './recorrido.ts'
-import type { Sueltas } from './sueltas.ts'
 import { amortiguar, type Materiales } from './taller.ts'
 
 /** Lo que cada fotograma le cuenta a una zona. */
@@ -29,7 +28,6 @@ export interface Obra {
   escena: Scene
   materiales: Materiales
   luces: Luces
-  sueltas: Sueltas
   peticiones: Peticiones
   llamada: Llamada
   /** «Reducir movimiento»: nada gira, vibra ni se desplaza solo. */

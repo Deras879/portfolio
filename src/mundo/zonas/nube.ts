@@ -1,4 +1,5 @@
 import { Color, Mesh, MeshStandardMaterial, SphereGeometry, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { ROTULOS } from '../../paradas.ts'
 import { letreroBilingue } from '../letreros.ts'
 import type { Obra, Zona } from '../obra.ts'
@@ -7,35 +8,50 @@ import { CIMA, LX } from '../plano.ts'
 import { Taller } from '../taller.ts'
 
 const X = LX - 7.2
-/** Bultos de la nube: x, y, z, radio. Los de delante se recortan a ras del suelo. */
-const BULTOS = [
-  // El suelo por el que se camina.
-  [-6.6, -0.75, -0.9, 1.15], [-4.6, -1.05, -0.6, 1.75], [-2, -1.3, -0.5, 2.2], [0.9, -1.4, -0.5, 2.35], [3.6, -1.1, -0.6, 1.9], [5.6, -0.8, -0.9, 1.3],
-  // La panza, que cuelga.
-  [-3.2, -2.1, -1.6, 1.6], [-0.4, -2.6, -1.5, 1.9], [2.5, -2.2, -1.6, 1.65],
-  // El respaldo, por detrás del personaje.
-  [-5.2, 0.35, -3.9, 1.5], [-2.9, 0.95, -4.3, 1.9], [0.1, 0.55, -4.4, 1.7], [2.9, 1.15, -4.3, 2], [5.2, 0.3, -3.8, 1.35],
-] as const
-const FRENTE = -2.6
+type Bulto = readonly [x: number, y: number, z: number, radio: number]
+
+interface Masa {
+  bultos: readonly Bulto[]
+  /** Eje interior desde el que se busca la superficie. */
+  eje: { x: number; largo: number; y: number; z: number }
+  /** Cortada a ras de suelo, para caminar por ella. */
+  llana: boolean
+}
+
+const SUELO: Masa = {
+  bultos: [
+    [-6.6, -0.75, -1.1, 1.1], [-4.6, -1.05, -0.9, 1.75], [-2, -1.3, -0.8, 2.1], [0.9, -1.4, -0.8, 2.3], [3.6, -1.1, -0.9, 1.85], [5.6, -0.8, -1.1, 1.25],
+    [-3.2, -2.1, -1.6, 1.5], [-0.4, -2.7, -1.5, 1.7], [2.6, -2.2, -1.6, 1.55],
+  ],
+  eje: { x: -0.4, largo: 5.6, y: -1.1, z: -1.2 },
+  llana: true,
+}
+/** Los bultos que asoman por detrás del personaje. */
+const RESPALDO: Masa = {
+  bultos: [[-5.3, 0.2, -4, 1.35], [-3.2, 0.7, -4.3, 1.8], [-0.7, 0.35, -4.4, 1.5], [1.9, 0.95, -4.3, 2.05], [4.6, 0.25, -4, 1.5]],
+  eje: { x: -0.4, largo: 4.6, y: 0.2, z: -4.2 },
+  llana: false,
+}
 /** Cuánto se funde un bulto con el de al lado. */
-const FUSION = 0.75
-/** Eje interior desde el que se busca la superficie. */
-const EJE = { largo: 5.2, y: -1.15, z: -2.2 }
+const FUSION = 0.5
 
 /** Distancia de un punto a la superficie de la nube; negativa por dentro. */
-function distancia(x: number, y: number, z: number) {
+function distancia({ bultos, llana }: Masa, x: number, y: number, z: number) {
   let d = Infinity
-  for (const [bx, by, bz, r] of BULTOS) {
-    let e = Math.hypot(x - bx, y - by, z - bz) - r
-    if (bz > FRENTE) e = Math.max(e, y)
-    const h = Math.max(0, FUSION - Math.abs(d - e)) / FUSION
-    d = d === Infinity ? e : Math.min(d, e) - (h * h * FUSION) / 4
+  for (const [bx, by, bz, r] of bultos) {
+    const e = Math.hypot(x - bx, y - by, z - bz) - r
+    if (d === Infinity) d = e
+    else {
+      const h = Math.max(0, FUSION - Math.abs(d - e)) / FUSION
+      d = Math.min(d, e) - (h * h * FUSION) / 4
+    }
   }
-  return d
+  return llana ? Math.max(d, y) : d
 }
 
 /** Una sola piel sobre todos los bultos, para que no se vean esferas sueltas. */
-function crearMasa() {
+function crearMasa(masa: Masa) {
+  const { eje } = masa
   const geo = new SphereGeometry(1, 144, 84)
   geo.deleteAttribute('uv')
   const pos = geo.getAttribute('position')
@@ -46,18 +62,18 @@ function crearMasa() {
   for (let i = 0; i < pos.count; i++) {
     dir.fromBufferAttribute(pos, i)
     // Rayos perpendiculares al eje, que se abren solo en las puntas.
-    p.set(dir.x * EJE.largo, EJE.y, EJE.z)
+    p.set(eje.x + dir.x * eje.largo, eje.y, eje.z)
     dir.setX(dir.x ** 7).normalize()
     for (let paso = 0; paso < 60; paso++) {
-      const d = distancia(p.x, p.y, p.z)
+      const d = distancia(masa, p.x, p.y, p.z)
       if (d > -0.004) break
       p.addScaledVector(dir, Math.max(0.01, -d * 0.8))
     }
     const e = 0.06
     n.set(
-      distancia(p.x + e, p.y, p.z) - distancia(p.x - e, p.y, p.z),
-      distancia(p.x, p.y + e, p.z) - distancia(p.x, p.y - e, p.z),
-      distancia(p.x, p.y, p.z + e) - distancia(p.x, p.y, p.z - e),
+      distancia(masa, p.x + e, p.y, p.z) - distancia(masa, p.x - e, p.y, p.z),
+      distancia(masa, p.x, p.y + e, p.z) - distancia(masa, p.x, p.y - e, p.z),
+      distancia(masa, p.x, p.y, p.z + e) - distancia(masa, p.x, p.y, p.z - e),
     ).normalize()
     pos.setXYZ(i, p.x, p.y, p.z)
     nor.setXYZ(i, n.x, n.y, n.z)
@@ -71,10 +87,12 @@ function crearMasa() {
 
 /** La nube, al final del ascensor, con la invitación a hablar. */
 export function crearNube({ escena, materiales: { mate } }: Obra): Zona {
+  const pieles = [crearMasa(SUELO), crearMasa(RESPALDO)]
   const nube = new Mesh(
-    crearMasa(),
+    mergeGeometries(pieles),
     new MeshStandardMaterial({ vertexColors: true, roughness: 1, emissive: '#ff9a5a', emissiveIntensity: 0.12 }),
   )
+  pieles.forEach((p) => p.dispose())
   nube.receiveShadow = true
   nube.position.set(X, CIMA, 0)
   escena.add(nube)

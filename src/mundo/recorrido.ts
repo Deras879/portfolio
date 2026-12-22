@@ -115,15 +115,15 @@ const arriba = { y: S1 + 1.8, alto: 8.6, alcance: 0.028 }
 const abajo = { y: S2 + 2.2, alto: 7.6, alcance: 0.028 }
 
 export const ENCUADRES: readonly Encuadre[] = [
-  { id: 'inicio', t: 0, x: -6.3, y: 3.2, ancho: 22.2, alto: 9, alcance: 0.09 },
-  { id: 'avaluz', t: cerca(21.2, 0), x: 18.9, y: 2.7, ancho: 7.6, alto: 8, alcance: 0.028 },
+  { id: 'inicio', t: 0, x: -5.9, y: 3.2, ancho: 23.6, alto: 9, alcance: 0.09 },
+  { id: 'avaluz', t: cerca(21.2, 0), x: 18.9, y: 2.2, ancho: 7.6, alto: 9, alcance: 0.028 },
   { id: 'henry', t: cerca(27.3, S1), x: 25.9, ancho: 6, ...arriba },
   { id: 'torre', t: cerca(20.9, S1), x: 17.6, ancho: 8.6, ...arriba },
   { id: 'pomodoro', t: cerca(9.1, S1), x: 7.5, ancho: 6, ...arriba },
   { id: 'gastos', t: cerca(8.7, S2), x: 7.3, ancho: 6.6, ...abajo },
   { id: 'neurolead', t: cerca(24, S2), x: 27.2, ancho: 7.8, ...abajo },
   { id: 'datos', t: cerca(36.3, S2), x: 38.9, ancho: 7.2, ...abajo },
-  { id: 'contacto', t: 1, x: LX - 7.6, y: CIMA + 1.1, ancho: 14, alto: 10.6, alcance: 0.09 },
+  { id: 'contacto', t: 1, x: LX - 7.6, y: CIMA + 0.8, ancho: 14.4, alto: 11, alcance: 0.09 },
 ]
 
 export function paradaEn(t: number): number {

@@ -61,5 +61,3 @@ export function crearSueltas(escena: Scene, { mate }: Materiales) {
     },
   }
 }
-
-export type Sueltas = ReturnType<typeof crearSueltas>

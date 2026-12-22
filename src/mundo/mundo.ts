@@ -2,7 +2,7 @@ import {
   Curve,
   DirectionalLight,
   HemisphereLight,
-  Mesh,
+  Object3D,
   PCFShadowMap,
   Raycaster,
   Scene,
@@ -84,7 +84,7 @@ export async function montarMundo(o: Opciones): Promise<Mundo | null> {
   const llamada = crearLlamada()
   const luces = new Luces()
   const sueltas = crearSueltas(escena, materiales)
-  const obra: Obra = { escena, materiales, luces, sueltas, peticiones, llamada, quieto, pulsables: [] }
+  const obra: Obra = { escena, materiales, luces, peticiones, llamada, quieto, pulsables: [] }
 
   const soltarTodo = () => {
     render.setAnimationLoop(null)
@@ -254,19 +254,17 @@ export async function montarMundo(o: Opciones): Promise<Mundo | null> {
   async function calentar() {
     await render.compileAsync(escena, camara)
     if (o.cancelado()) return
-    const estado: [Mesh, boolean, boolean][] = []
-    const ocultos: Obra['escena'][] = []
-    escena.traverse((x) => {
-      if (x instanceof Mesh) {
-        estado.push([x, x.visible, x.frustumCulled])
-        x.frustumCulled = false
-      }
-      if (!x.visible) ocultos.push(x as Scene)
-      x.visible = true
+    const estado: { objeto: Object3D; visible: boolean; recorte: boolean }[] = []
+    escena.traverse((objeto) => {
+      estado.push({ objeto, visible: objeto.visible, recorte: objeto.frustumCulled })
+      objeto.visible = true
+      objeto.frustumCulled = false
     })
     render.render(escena, camara)
-    ocultos.forEach((x) => (x.visible = false))
-    estado.forEach(([m, , recorte]) => (m.frustumCulled = recorte))
+    for (const { objeto, visible, recorte } of estado) {
+      objeto.visible = visible
+      objeto.frustumCulled = recorte
+    }
   }
 
   const alPerder = (e: Event) => {
