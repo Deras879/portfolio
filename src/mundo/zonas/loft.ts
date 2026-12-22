@@ -145,8 +145,8 @@ export function crearLoft({ mate }: Materiales, quieto: boolean) {
   const yeso = new MeshStandardMaterial({ vertexColors: true, emissive: '#b08a68', emissiveIntensity: 0.6, roughness: 1 })
   new Taller().caja(ANCHO + 0.6, 0.3, FONDO + 0.3, '#a88c74', ANCHO / 2, ALTO + 0.15, -FONDO / 2 - 0.15, 0).malla(yeso, escena, false)
 
-  // La ciudad al otro lado de los ventanales, de día y de noche.
-  const vista = (z: number) => mergeGeometries(VENTANALES.map(([a, b]) => new PlaneGeometry(12, 6).translate((a + b) / 2, 2.2, z)))
+  // La ciudad al otro lado de los ventanales, de día y de noche. Más alta asomaría sobre el techo.
+  const vista = (z: number) => mergeGeometries(VENTANALES.map(([a, b]) => new PlaneGeometry(12, 5.4).translate((a + b) / 2, 1.9, z)))
   const dia = new Mesh(vista(-9), new MeshBasicMaterial({ map: pintarCiudad(false) }))
   const noche = new Mesh(vista(-8.98), new MeshBasicMaterial({ map: pintarCiudad(true), transparent: true, opacity: 0 }))
   escena.add(dia, noche)

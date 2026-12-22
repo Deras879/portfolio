@@ -292,6 +292,12 @@ button {
   background: var(--tinta);
 }
 
+/* Recibe el foco al entrar y salir del 602 para que se lea; no es un control que haya que señalar. */
+.tarjeta:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 .contenido {
   opacity: 1;
   transform: none;
