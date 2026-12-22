@@ -201,6 +201,11 @@ h4 {
   display: block;
 }
 
+/* Mientras carga, que no se vea a través lo que hay debajo. */
+.proyecto picture {
+  background: var(--tinta);
+}
+
 .proyecto img {
   width: 100%;
   height: auto;
