@@ -1,0 +1,203 @@
+@import '@fontsource-variable/anybody/wdth.css';
+
+:root {
+  /* Color: fondo aguamarina de los latiguillos multimodo y tinta casi negra.
+     El láser y los colores del cable viven en la escena (src/escena/). */
+  --fondo: #bfddd5;
+  --tinta: #0c2b2c;
+  --velo: rgb(191 221 213 / 78%);
+  --velo-titular: rgb(191 221 213 / 45%);
+
+  /* Letra: una familia, dos anchos. */
+  --letra: 'Anybody Variable', 'Arial Narrow', sans-serif;
+  --ancho-titular: 62%;
+  --ancho-texto: 100%;
+  --texto-s: 1rem;
+  --texto-m: clamp(1.0625rem, 0.95rem + 0.5vw, 1.75rem);
+  --texto-l: clamp(1.25rem, 1rem + 1.1vw, 2.75rem);
+  --texto-seccion: clamp(3.5rem, min(10vw, 18vh), 15rem);
+  --texto-titular: clamp(5.25rem, min(15.5vw, 27vh), 25rem);
+
+  /* Espaciado */
+  --e-1: 0.5rem;
+  --e-2: 1rem;
+  --e-3: 1.5rem;
+  --e-4: 2.5rem;
+  --margen: clamp(1.25rem, 4vw, 4rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 450 var(--texto-m) / 1.4 var(--letra);
+  font-stretch: var(--ancho-texto);
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.pagina {
+  position: relative;
+  /* El dedo arrastra las hebras en horizontal; desplazar y ampliar siguen igual. */
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Una ventana fija a la fibra, que recorre la página entera (src/escena/). */
+.fibra,
+.fibra canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+}
+
+main {
+  position: relative;
+}
+
+.barra {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  padding: var(--e-2) var(--margen) 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--texto-s);
+  font-weight: 600;
+}
+
+.barra button {
+  background: none;
+}
+
+.idiomas {
+  display: flex;
+  gap: var(--e-1);
+  margin-left: calc(var(--e-1) * -1);
+}
+
+.barra button,
+.barra a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--e-1);
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-stretch: inherit;
+  text-decoration: underline transparent 2px;
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.barra button[aria-pressed='true'],
+.barra a,
+.barra button:hover {
+  text-decoration-color: currentColor;
+}
+
+.barra a:hover {
+  text-decoration-thickness: 4px;
+}
+
+.portada {
+  min-height: 100svh;
+  padding: calc(var(--e-2) * 2 + 44px) var(--margen) var(--margen);
+}
+
+/* Altura provisional, hasta que cada sección tenga su contenido. */
+.proyectos {
+  min-height: max(150svh, 46rem);
+  padding: 22svh var(--margen) 0;
+}
+
+.contacto {
+  min-height: max(100svh, 34rem);
+  padding: 14svh var(--margen) var(--margen);
+}
+
+/* Velo: las hebras se atenúan justo detrás del texto, mida lo que mida. */
+.idiomas,
+.barra a,
+.especialidad,
+.detalle {
+  width: fit-content;
+  border-radius: 1rem;
+  background: var(--velo);
+  box-shadow: 0 0 1.25rem 0.75rem var(--velo);
+}
+
+h1,
+h2 {
+  width: min-content;
+  font-stretch: var(--ancho-titular);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  margin: 0 0 0 -0.03em;
+  font-size: var(--texto-seccion);
+  line-height: 1;
+  border-radius: 0.5rem;
+  background: var(--velo-titular);
+  box-shadow: 0 0 0.5rem 0.25rem var(--velo-titular);
+}
+
+h1 {
+  /* Una palabra por línea, sin partir nunca el apellido. */
+  margin-left: -0.03em;
+  font-size: var(--texto-titular);
+  line-height: 1.05;
+  border-radius: 1rem;
+  background: var(--velo-titular);
+  box-shadow: 0 0 2rem 1rem var(--velo-titular);
+}
+
+.textos {
+  width: fit-content;
+  margin-top: var(--e-3);
+}
+
+.especialidad {
+  font-size: var(--texto-l);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.detalle {
+  max-width: 34ch;
+  margin-top: var(--e-1);
+}
+
+@media (max-aspect-ratio: 1) {
+  .contacto {
+    min-height: max(66svh, 30rem);
+  }
+}
+
+@media (max-width: 30rem) {
+  .especialidad {
+    /* La línea se parte en el «·», no a mitad de una especialidad. */
+    max-width: 14.4em;
+  }
+}
