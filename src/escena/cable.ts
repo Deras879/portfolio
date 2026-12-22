@@ -88,6 +88,56 @@ function crearAzar(semilla: number) {
 
 const mezclar = (a: number, b: number, t: number) => a + (b - a) * t
 
+/**
+ * Puntos seguidos de una curva. En las largas hace la misma cuenta que CatmullRomCurve3
+ * (centrípeta), pero prepara cada segmento una sola vez: al cambiar de idioma se nota.
+ */
+function muestrear(camino: Curve<Vector3>) {
+  if (!(camino instanceof CatmullRomCurve3)) return camino.getPoints(200)
+  const p = camino.points
+  const n = p.length
+  const previo = p[0].clone().multiplyScalar(2).sub(p[1])
+  const posterior = p[n - 1].clone().multiplyScalar(2).sub(p[n - 2])
+  const puntos = [p[0].clone()]
+  for (let i = 0; i < n - 1; i++) {
+    const [a, b, c, d] = [p[i - 1] ?? previo, p[i], p[i + 1], p[i + 2] ?? posterior]
+    const salto = (q: Vector3, r: Vector3) => Math.sqrt(q.distanceTo(r))
+    const bc = salto(b, c) || 1
+    const ab = salto(a, b) || bc
+    const cd = salto(c, d) || bc
+    const eje = (k: 'x' | 'y' | 'z') => {
+      const m0 = ((b[k] - a[k]) / ab - (c[k] - a[k]) / (ab + bc) + (c[k] - b[k]) / bc) * bc
+      const m1 = ((c[k] - b[k]) / bc - (d[k] - b[k]) / (bc + cd) + (d[k] - c[k]) / cd) * bc
+      const c2 = 3 * (c[k] - b[k]) - 2 * m0 - m1
+      const c3 = 2 * (b[k] - c[k]) + m0 + m1
+      return (t: number) => b[k] + t * (m0 + t * (c2 + t * c3))
+    }
+    const [x, y, z] = [eje('x'), eje('y'), eje('z')]
+    const pasos = Math.max(1, Math.ceil(b.distanceTo(c) / (PASO / 2)))
+    for (let j = 1; j <= pasos; j++)
+      puntos.push(new Vector3(x(j / pasos), y(j / pasos), z(j / pasos)))
+  }
+  return puntos
+}
+
+/** Distancia desde el inicio hasta cada punto. */
+function distancias(puntos: Vector3[]) {
+  let suma = 0
+  return puntos.map((p, i) => (suma += i ? p.distanceTo(puntos[i - 1]) : 0))
+}
+
+/** Los mismos puntos, repartidos a distancias iguales. */
+function repartir(puntos: Vector3[], recorrido: number[], cuantos: number) {
+  const largo = recorrido[recorrido.length - 1]
+  let i = 1
+  return Array.from({ length: cuantos }, (_, k) => {
+    const s = (largo * k) / (cuantos - 1)
+    while (i < puntos.length - 1 && recorrido[i] < s) i++
+    const t = (s - recorrido[i - 1]) / (recorrido[i] - recorrido[i - 1] || 1)
+    return new Vector3().lerpVectors(puntos[i - 1], puntos[i], Math.min(1, t))
+  })
+}
+
 export interface Cable {
   /** Alturas entre las que las hebras van dentro del cable, de arriba abajo. */
   funda?: { arriba: number; abajo: number }
@@ -493,15 +543,17 @@ export function crearCable(plano: Plano): Cable {
     }
   })
 
-  for (const { camino } of caminos)
-    camino.arcLengthDivisions =
-      camino instanceof CatmullRomCurve3 ? Math.max(400, camino.points.length * 5) : 400
-  const mayor = Math.max(...caminos.map(({ camino }) => camino.getLength()))
+  const trazos = caminos.map(({ camino, datos }) => {
+    const seguidos = muestrear(camino)
+    const recorrido = distancias(seguidos)
+    return { datos, seguidos, recorrido, largo: recorrido[recorrido.length - 1] }
+  })
+  const mayor = Math.max(...trazos.map(({ largo }) => largo))
   const puntos = Math.min(PUNTOS_MAX, Math.max(PUNTOS_MIN, Math.ceil(mayor / PASO)))
-  const hebras = caminos.map(({ camino, datos }) => ({
+  const hebras = trazos.map(({ datos, seguidos, recorrido, largo }) => ({
     ...datos,
-    puntos: camino.getSpacedPoints(puntos - 1),
-    largo: camino.getLength(),
+    puntos: repartir(seguidos, recorrido, puntos),
+    largo,
   }))
 
   return { tubos, hebras, puntos, funda }
