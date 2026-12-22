@@ -64,6 +64,8 @@ export function crearCamara(quieto: boolean) {
     camara,
     /** `tapado` y `cabecera`: los píxeles que la interfaz ocupa por abajo y por arriba. */
     medir(nuevas: typeof medidas) {
+      // Una pestaña de fondo puede medir 0: dividir por eso dejaría la vista en NaN para siempre.
+      if (nuevas.ancho <= 0 || nuevas.alto <= 0) return
       Object.assign(medidas, nuevas)
       if (tapado < 0) tapado = medidas.tapado
       camara.aspect = medidas.ancho / medidas.alto

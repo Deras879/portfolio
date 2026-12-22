@@ -201,6 +201,8 @@ export async function montarMundo(o: Opciones): Promise<Mundo | null> {
 
   function cuadro(ms: number) {
     reloj.update(ms)
+    // En una pestaña de fondo la ventana puede medir 0: no hay nada que dibujar todavía.
+    if (!lienzo.clientWidth || !lienzo.clientHeight || alturaScroll() <= 0) return
     const dt = Math.min(0.05, Math.max(0, reloj.getDelta()))
     const seg = reloj.getElapsed()
     if (teclas.size === 1) {
