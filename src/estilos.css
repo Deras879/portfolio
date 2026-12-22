@@ -871,6 +871,49 @@ button {
   font-weight: 650;
 }
 
+/* Lo que se puede hacer en la torre va a lo ancho, en dos columnas de pasos. */
+.torre-vigia .viaje {
+  grid-column: 1 / -1;
+}
+
+.torre-vigia .viaje ol {
+  grid-template-rows: repeat(2, auto);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+}
+
+/* El cable no salta de una columna a la otra. */
+.torre-vigia .viaje li:nth-child(2)::after {
+  display: none;
+}
+
+/* Las dos apps sin captura comparten fila. */
+.grupo.propios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.grupo.propios > * {
+  grid-column: 1 / -1;
+}
+
+.grupo.propios > h3 {
+  margin-bottom: 0;
+}
+
+.grupo.propios > .proyecto {
+  margin-top: 0;
+}
+
+.grupo.propios > .torneo,
+.grupo.propios > .inventario {
+  grid-column: auto;
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
 .grupo.henry {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1019,6 +1062,7 @@ button {
   }
 
   .proyecto,
+  .grupo.propios,
   .grupo.henry,
   .etapa,
   .estudios {
@@ -1032,6 +1076,15 @@ button {
 
   .grupo.henry .proyecto {
     margin-inline: calc(var(--margen) * -1);
+  }
+
+  .torre-vigia .viaje ol {
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .torre-vigia .viaje li:nth-child(2)::after {
+    display: block;
   }
 
   .etapa h3,

@@ -134,7 +134,6 @@ export function crearAzar(semilla: number) {
   }
 }
 
-export type Azar = ReturnType<typeof crearAzar>
 
 /** Acerca un valor a su meta igual de rápido con cualquier ritmo de fotogramas. */
 export const amortiguar = (a: number, b: number, rapidez: number, dt: number) =>
