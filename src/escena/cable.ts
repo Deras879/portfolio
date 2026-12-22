@@ -3,8 +3,8 @@ import { CatmullRomCurve3, CubicBezierCurve3, Quaternion, Vector3, type Curve } 
 /**
  * Anatomía de un cable real de 144 fibras: 12 tubos de 12 hebras, con el código
  * de colores TIA-598. El cable entra por la derecha de la portada y las hebras
- * bajan por toda la página: unas acaban en la portada, otras en Proyectos y las
- * últimas, ya ordenadas, en Contacto.
+ * bajan por toda la página: unas acaban en la portada, otras junto a cada proyecto
+ * y las últimas, ya ordenadas, en Contacto.
  */
 const COLORES = [
   0x1f6fc4, 0xf07d1a, 0x2f9e4f, 0x8a5a34, 0x7b8a92, 0xf4f6f2,
@@ -13,10 +13,15 @@ const COLORES = [
 const HEBRAS_POR_TUBO = 12
 const HEBRAS_EN_CONTACTO = 40
 
+/** Lo más que se aparta una hebra del centro del haz. */
+const RADIO_HAZ = 0.78
+
 export const RADIO_FUNDA = 0.4
 export const RADIO_TUBO = 0.082
-/** Puntos con los que se dibuja cada hebra, repartidos a distancias iguales. */
-export const PUNTOS = 256
+/** Distancia entre los puntos con los que se dibuja la hebra más larga. */
+const PASO = 0.11
+const PUNTOS_MIN = 256
+const PUNTOS_MAX = 1024
 /** Distancia de la cámara al plano de la página (z = 0). */
 export const DISTANCIA = 10
 
@@ -35,12 +40,17 @@ export interface Plano {
   unidad: number
   margen: number
   portada: Caja
-  proyectos: Caja
   nombre: Caja
   /** Especialidad y detalle. */
   textos: Caja
   tituloProyectos: Caja
   tituloContacto: Caja
+  /** Franjas libres por las que baja el haz, de arriba abajo. */
+  carriles: Caja[]
+  /** Nombres de proyecto: a cada uno le llega una hebra. */
+  destinos: Caja[]
+  /** Textos e imágenes que las hebras sueltas deben esquivar. */
+  obstaculos: Caja[]
 }
 
 export interface Tubo {
@@ -75,9 +85,16 @@ function crearAzar(semilla: number) {
 
 const mezclar = (a: number, b: number, t: number) => a + (b - a) * t
 
-export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
-  const { ancho, unidad: u, margen, portada, proyectos, nombre, textos } = plano
-  const { tituloProyectos, tituloContacto } = plano
+export interface Cable {
+  tubos: Tubo[]
+  hebras: Hebra[]
+  /** Puntos de cada hebra, repartidos a distancias iguales. */
+  puntos: number
+}
+
+export function crearCable(plano: Plano): Cable {
+  const { ancho, unidad: u, margen, portada, nombre, textos } = plano
+  const { tituloProyectos, tituloContacto, carriles, destinos, obstaculos } = plano
   let azar = crearAzar(598)
   /** De píxeles de página a coordenadas 3D. */
   const en = (x: number, y: number, z = 0) => new Vector3((x - ancho / 2) / u, -y / u, z)
@@ -117,33 +134,87 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
     0,
   )
 
-  // El cauce: por dónde baja el haz, de lado a lado de la página.
-  const largoProyectos = proyectos.abajo - proyectos.arriba
-  const alto = (parte: number) => proyectos.arriba + largoProyectos * parte
+  // El cauce: por dónde baja el haz. `ancho` es la parte de su grosor natural que conserva.
   const medioTitulo = (tituloProyectos.arriba + tituloProyectos.abajo) / 2
+  const inicioCauce = boca.clone().addScaledVector(rumbo, 1.5).setZ(0.2)
+  const tramos: { p: Vector3; ancho: number }[] = [
+    inicioCauce,
+    en(mezclar(margen, ancho, aLaDerecha ? 0.66 : 0.5), mezclar(-boca.y * u, portada.abajo, 0.72)),
+    en(ancho * 0.72, portada.abajo),
+    en(ancho * 0.87, medioTitulo),
+  ]
+    // Siempre hacia abajo: en pantallas bajas el cable se abre cerca del final de la portada.
+    .filter((p, i) => i === 0 || p.y < inicioCauce.y - 0.6)
+    .map((p) => ({ p, ancho: 1 }))
+
+  carriles.forEach((c, i) => {
+    const arriba = en((c.izq + c.der) / 2, c.arriba)
+    const abajo = en((c.izq + c.der) / 2, c.abajo)
+    const medio = (c.der - c.izq) / 2 / u
+    const cabe = Math.min(1, (medio * 0.62) / RADIO_HAZ)
+    if (i > 0) {
+      // Cruza de lado en el hueco entre dos grupos, y entra y sale de él en vertical.
+      const antes = tramos[tramos.length - 1]
+      const caida = (antes.p.y - arriba.y) / 2
+      const cruce = new CubicBezierCurve3(
+        antes.p,
+        antes.p.clone().setY(antes.p.y - caida),
+        arriba.clone().setY(arriba.y + caida),
+        arriba,
+      )
+      for (const t of [0.2, 0.35, 0.5, 0.65, 0.8])
+        tramos.push({ p: cruce.getPoint(t), ancho: mezclar(antes.ancho, cabe, t) })
+    }
+    // Dentro del carril ondula un poco, sin salirse.
+    const pasos = Math.max(2, Math.round((arriba.y - abajo.y) / 1.2))
+    const ondas = Math.max(1, Math.round((arriba.y - abajo.y) / 4))
+    for (let k = 0; k <= pasos; k++) {
+      const p = arriba.clone().lerp(abajo, k / pasos)
+      p.x += Math.sin((k / pasos) * ondas * Math.PI) * medio * 0.18
+      tramos.push({ p, ancho: cabe })
+    }
+  })
+  tramos.push({ p: entrada, ancho: 1 })
+
   const cauce = new CatmullRomCurve3(
-    [
-      boca.clone().addScaledVector(rumbo, 1.5).setZ(0.2),
-      en(mezclar(margen, ancho, aLaDerecha ? 0.66 : 0.5), mezclar(-boca.y * u, portada.abajo, 0.72)),
-      en(ancho * 0.72, portada.abajo),
-      en(ancho * 0.87, medioTitulo),
-      en(ancho * 0.74, mezclar(tituloProyectos.abajo, alto(1), 0.3)),
-      en(ancho * 0.34, mezclar(tituloProyectos.abajo, alto(1), 0.52)),
-      en(ancho * 0.2, mezclar(tituloProyectos.abajo, alto(1), 0.72)),
-      entrada,
-      // Siempre hacia abajo: en pantallas bajas el cable se abre cerca del final de la portada.
-    ].filter((p, i, todos) => i === 0 || p.y < todos[0].y - 0.6),
+    tramos.map(({ p }) => p),
     false,
     'centripetal',
   )
+  cauce.arcLengthDivisions = tramos.length * 24
+  const largoCauce = cauce.getLength()
+  // Lo consultan todas las hebras muchas veces: se calcula una sola vez, cada 0,1 unidades.
+  const pasosCauce = Math.ceil(largoCauce / 0.1)
+  const centros = cauce.getSpacedPoints(pasosCauce)
+  const enCauce = (s: number) => {
+    const k = Math.min(1, s / largoCauce) * pasosCauce
+    const i = Math.min(pasosCauce - 1, Math.floor(k))
+    return centros[i].clone().lerp(centros[i + 1], k - i)
+  }
+  const tangenteEn = (s: number) => {
+    const i = Math.round(Math.min(1, s / largoCauce) * pasosCauce)
+    return centros[Math.min(pasosCauce, i + 1)]
+      .clone()
+      .sub(centros[Math.max(0, i - 1)])
+      .normalize()
+  }
 
-  /** Punto del cauce para una hebra concreta, que gira despacio alrededor del centro. */
-  function seguir(t: number, angulo: number, radio: number) {
-    const tangente = cauce.getTangent(t)
-    const a = angulo + t * 7
-    const r = radio * (1 + 0.5 * Math.sin(t * 9 + angulo))
-    return cauce
-      .getPoint(t)
+  /** Grosor del haz a una altura dada. */
+  function anchoEn(y: number) {
+    const i = tramos.findIndex(({ p }) => p.y <= y)
+    if (i < 0) return 1
+    if (i === 0) return tramos[0].ancho
+    const [a, b] = [tramos[i - 1], tramos[i]]
+    return mezclar(a.ancho, b.ancho, (a.p.y - y) / (a.p.y - b.p.y))
+  }
+
+  /** Punto del cauce, a `s` de su inicio, para una hebra que gira despacio alrededor del centro. */
+  function seguir(s: number, angulo: number, radio: number) {
+    const centro = enCauce(s)
+    const tangente = tangenteEn(s)
+    const a = angulo + s * 0.32
+    const r = radio * (1 + 0.5 * Math.sin(s * 0.41 + angulo)) * anchoEn(centro.y)
+    return centro
       .add(new Vector3(-tangente.y, tangente.x, 0).normalize().multiplyScalar(Math.cos(a) * r))
       .setZ(Math.sin(a) * r)
   }
@@ -169,6 +240,7 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
 
   const suave = (puntos: Vector3[]) => new CatmullRomCurve3(puntos, false, 'centripetal')
   const cajas = [nombre, textos, tituloProyectos]
+  const todo = [...cajas, tituloContacto, ...destinos, ...obstaculos]
 
   /** Hebra corta: se abre y cae, sin salir de la portada. */
   function enPortada(inicio: Vector3, salida: Vector3) {
@@ -194,45 +266,80 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
     }
   }
 
-  /** Hebra larga: se une al cauce y lo sigue hasta `hasta`; luego, su propio final. */
-  function porElCauce(inicio: Vector3, salida: Vector3, hasta: number, final: (p: Vector3, tangente: Vector3) => Vector3[], calma = 0) {
+  /** Hebra larga: se une al cauce y lo sigue `hasta` esa distancia; luego, su propio final. */
+  function porElCauce(
+    inicio: Vector3,
+    salida: Vector3,
+    hasta: number,
+    final: (p: Vector3, tangente: Vector3) => Vector3[],
+    calma = 0,
+  ) {
     const angulo = azar() * Math.PI * 2
     const radio = 0.1 + Math.sqrt(azar()) * 0.42
     const puntos = [inicio, inicio.clone().addScaledVector(salida, 0.45)]
-    const pasos = Math.max(3, Math.round(hasta * 22))
+    const pasos = Math.max(3, Math.round(hasta / 0.9))
     for (let i = 1; i <= pasos; i++) {
-      const t = (i / pasos) * hasta
-      puntos.push(seguir(t, angulo, radio * (1 - calma * t * 0.5)))
+      const s = (i / pasos) * hasta
+      puntos.push(seguir(s, angulo, radio * (1 - (calma * s * 0.5) / largoCauce)))
     }
     const ultimo = puntos[puntos.length - 1]
-    return suave([...puntos, ...final(ultimo, cauce.getTangent(hasta))])
+    return suave([...puntos, ...final(ultimo, tangenteEn(hasta))])
   }
 
-  /** Se suelta del haz y termina a un lado. */
+  /** ¿Pasa el final de la hebra, ya fuera del haz, por detrás de algo? Valga donde valga el scroll. */
+  function finalTapa(curva: CatmullRomCurve3, tramosFinales: number) {
+    const desde = 1 - (tramosFinales + 1) / (curva.points.length - 1)
+    for (let i = 0; i <= 40; i++) {
+      const p = curva.getPoint(mezclar(desde, 1, i / 40))
+      const escala = DISTANCIA / (DISTANCIA - p.z)
+      const x = ancho / 2 + p.x * u * escala
+      const y = -p.y * u
+      const aire = 0.15 * u
+      // Lo que está más cerca o más lejos que la página se adelanta o se retrasa con el scroll.
+      const desliz = (Math.abs(escala - 1) * (portada.abajo - portada.arriba)) / 2 + aire
+      const choca = todo.some(
+        (c) =>
+          x > c.izq - aire && x < c.der + aire && y > c.arriba - desliz && y < c.abajo + desliz,
+      )
+      if (choca) return true
+    }
+    return false
+  }
+
+  /** Se suelta del haz y termina a un lado, donde haya sitio. */
   function suelta(inicio: Vector3, salida: Vector3) {
-    for (let intento = 0; ; intento++) {
-      const curva = porElCauce(inicio, salida, 0.4 + azar() * 0.42, (p, tangente) => {
-        const l = 0.8 + azar() * 1.7
-        const lado = new Vector3(-tangente.y, tangente.x, 0).multiplyScalar(azar() < 0.5 ? -1 : 1)
-        lado.z = azar() - 0.4
+    for (let intento = 0; intento < 14; intento++) {
+      const hasta = mezclar(Math.min(8, largoCauce * 0.4), largoCauce * 0.95, azar())
+      const l = (0.8 + azar() * 1.7) * (1 - intento * 0.04)
+      const sentido = azar() < 0.5 ? -1 : 1
+      const z = azar() - 0.4
+      const curva = porElCauce(inicio, salida, hasta, (p, tangente) => {
+        const lado = new Vector3(-tangente.y, tangente.x, 0).multiplyScalar(sentido).setZ(z)
         return [0.33, 0.66, 1].map((k) =>
           p.clone().addScaledVector(tangente, l * k).addScaledVector(lado, l * k * k * 0.75),
         )
       })
-      if (intento > 12 || !tapa(curva.getPoints(160), [tituloProyectos, tituloContacto])) return curva
+      if (!finalTapa(curva, 3)) return curva
     }
+    // Sin sitio a los lados, termina dentro del propio haz.
+    return porElCauce(inicio, salida, largoCauce * (0.4 + azar() * 0.5), () => [])
   }
 
-  /** La hebra que se enciende junto al título de Proyectos. */
-  function alTituloProyectos(inicio: Vector3, salida: Vector3) {
-    const fin = en(tituloProyectos.der + 0.3 * u, medioTitulo)
-    // Se separa del haz un poco antes de la altura del título.
-    let t = 0
-    while (t < 1 && cauce.getPoint(t).y > fin.y + 1.3) t += 0.01
-    return porElCauce(inicio, salida, t, (p, tangente) => {
+  /** Se enciende junto a un título, por el lado desde el que le llega el haz. */
+  function alTitulo(inicio: Vector3, salida: Vector3, titulo: Caja) {
+    const y = (titulo.arriba + titulo.abajo) / 2
+    // Se separa del haz un poco antes de la altura del título, pero ya por debajo de lo que haya encima.
+    const techo = Math.max(0, ...todo.filter((c) => c.abajo <= titulo.arriba).map((c) => c.abajo))
+    const caida = Math.min(1.3, Math.max(0.3, (y - techo) / u))
+    let hasta = 0
+    while (hasta < largoCauce && enCauce(hasta).y > -y / u + caida) hasta += 0.1
+    const haz = enCauce(hasta)
+    const porLaDerecha = haz.x > en((titulo.izq + titulo.der) / 2, 0).x
+    const fin = en(porLaDerecha ? titulo.der + 0.3 * u : titulo.izq - 0.3 * u, y)
+    return porElCauce(inicio, salida, Math.min(hasta, largoCauce), (p, tangente) => {
       const giroFinal = new CubicBezierCurve3(
         p,
-        p.clone().addScaledVector(tangente, 0.9),
+        p.clone().addScaledVector(tangente, caida * 0.7),
         new Vector3(mezclar(fin.x, p.x, 0.65), fin.y, 0),
         fin,
       )
@@ -248,7 +355,7 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
     return porElCauce(
       inicio,
       salida,
-      1,
+      largoCauce,
       () => {
         // Arcos concéntricos, como los carriles de una pista: ninguna hebra se cruza.
         const arco = (grados: number, sube = 0) => {
@@ -272,7 +379,10 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
     )
   }
 
-  const hebras: Hebra[] = []
+  const caminos: { camino: Curve<Vector3>; datos: Omit<Hebra, 'puntos' | 'largo'> }[] = []
+  // Una hebra de cada tubo puede ir a un título; la del sexto, blanca, al de la sección.
+  const titulos = new Map([[5, tituloProyectos]])
+  destinos.slice(0, COLORES.length - 1).forEach((d, k) => titulos.set(k < 5 ? k : k + 1, d))
   let contacto = 0
 
   COLORES.forEach((color, i) => {
@@ -303,28 +413,39 @@ export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
       const inicio = curva
         .getPoint(0.96)
         .add(new Vector3(Math.cos(g), 0, Math.sin(g)).multiplyScalar(RADIO_TUBO * 0.6 * azar()))
-      const esTitulo = i === 5 && j === 6
-      const esContacto = !esTitulo && j > 6 && contacto < HEBRAS_EN_CONTACTO
+      const titulo = j === 6 ? titulos.get(i) : undefined
+      const esContacto = j > 6 && contacto < HEBRAS_EN_CONTACTO
       const camino =
         j < 6
           ? enPortada(inicio, salida)
-          : esTitulo
-            ? alTituloProyectos(inicio, salida)
+          : titulo
+            ? alTitulo(inicio, salida, titulo)
             : esContacto
               ? enContacto(inicio, salida, contacto++)
               : suelta(inicio, salida)
-      camino.arcLengthDivisions = 400
-      hebras.push({
-        puntos: camino.getSpacedPoints(PUNTOS - 1),
-        largo: camino.getLength(),
-        color,
-        radio: esTitulo ? 0.026 : esContacto ? 0.014 : 0.011 + azar() * 0.007,
-        fase: azar(),
-        separacion: 4.5 + azar() * 5,
-        destino: esTitulo || esContacto,
+      caminos.push({
+        camino,
+        datos: {
+          color,
+          radio: titulo ? 0.026 : esContacto ? 0.014 : 0.011 + azar() * 0.007,
+          fase: azar(),
+          separacion: 4.5 + azar() * 5,
+          destino: Boolean(titulo) || esContacto,
+        },
       })
     }
   })
 
-  return { tubos, hebras }
+  for (const { camino } of caminos)
+    camino.arcLengthDivisions =
+      camino instanceof CatmullRomCurve3 ? Math.max(400, camino.points.length * 5) : 400
+  const mayor = Math.max(...caminos.map(({ camino }) => camino.getLength()))
+  const puntos = Math.min(PUNTOS_MAX, Math.max(PUNTOS_MIN, Math.ceil(mayor / PASO)))
+  const hebras = caminos.map(({ camino, datos }) => ({
+    ...datos,
+    puntos: camino.getSpacedPoints(puntos - 1),
+    largo: camino.getLength(),
+  }))
+
+  return { tubos, hebras, puntos }
 }

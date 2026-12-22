@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Fibra from './Fibra.tsx'
+import Proyectos from './Proyectos.tsx'
 import { idiomaInicial, recordarIdioma, TEXTOS, type Idioma } from './idioma.ts'
 
 const IDIOMAS: { codigo: Idioma; nombre: string }[] = [
@@ -49,12 +50,13 @@ function App() {
             <p className="detalle">{textos.detalle}</p>
           </div>
         </section>
-        {/* Provisionales: su contenido llega en otros issues. */}
-        <section className="proyectos" data-fibra="proyectos" aria-labelledby="proyectos">
+        <section className="proyectos" aria-labelledby="proyectos">
           <h2 id="proyectos" data-fibra="tituloProyectos">
             {textos.proyectos}
           </h2>
+          <Proyectos idioma={idioma} />
         </section>
+        {/* Provisional: su contenido llega en otro issue. */}
         <section className="contacto" aria-labelledby="contacto">
           <h2 id="contacto" data-fibra="tituloContacto">
             {textos.contacto}

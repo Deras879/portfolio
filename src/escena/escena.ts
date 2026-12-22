@@ -19,7 +19,7 @@ import {
   WebGLRenderer,
   type BufferGeometry,
 } from 'three'
-import { crearCable, DISTANCIA, PUNTOS, type Caja, type Hebra, type Plano } from './cable.ts'
+import { crearCable, DISTANCIA, type Caja, type Hebra, type Plano } from './cable.ts'
 import {
   HEBRA_FRAG,
   HEBRA_VERT,
@@ -54,12 +54,12 @@ function instanciar(posiciones: number[], indices: number[], hebras: Hebra[]) {
   return g
 }
 
-function geometriaHebras(hebras: Hebra[]) {
+function geometriaHebras(hebras: Hebra[], puntos: number) {
   const posiciones: number[] = []
   const indices: number[] = []
-  for (let i = 0; i < PUNTOS; i++) {
+  for (let i = 0; i < puntos; i++) {
     posiciones.push(i, -1, 0, i, 1, 0)
-    if (i < PUNTOS - 1) {
+    if (i < puntos - 1) {
       const a = i * 2
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
     }
@@ -67,14 +67,14 @@ function geometriaHebras(hebras: Hebra[]) {
   return instanciar(posiciones, indices, hebras)
 }
 
-function texturaCaminos(hebras: Hebra[]) {
-  const datos = new Float32Array(hebras.length * PUNTOS * 4)
-  hebras.forEach(({ puntos, largo }, fila) =>
-    puntos.forEach((p, i) =>
-      datos.set([p.x, p.y, p.z, (largo * i) / (PUNTOS - 1)], (fila * PUNTOS + i) * 4),
+function texturaCaminos(hebras: Hebra[], puntos: number) {
+  const datos = new Float32Array(hebras.length * puntos * 4)
+  hebras.forEach((h, fila) =>
+    h.puntos.forEach((p, i) =>
+      datos.set([p.x, p.y, p.z, (h.largo * i) / (puntos - 1)], (fila * puntos + i) * 4),
     ),
   )
-  const textura = new DataTexture(datos, PUNTOS, hebras.length, RGBAFormat, FloatType)
+  const textura = new DataTexture(datos, puntos, hebras.length, RGBAFormat, FloatType)
   textura.needsUpdate = true
   return textura
 }
@@ -82,15 +82,18 @@ function texturaCaminos(hebras: Hebra[]) {
 /** Mide la página; todo lo que la fibra recorre sale de aquí. */
 function medir(pagina: HTMLElement): Plano {
   const origen = pagina.getBoundingClientRect()
-  const caja = (nombre: string): Caja => {
-    const r = pagina.querySelector(`[data-fibra="${nombre}"]`)!.getBoundingClientRect()
-    return {
-      izq: r.left - origen.left,
-      der: r.right - origen.left,
-      arriba: r.top - origen.top,
-      abajo: r.bottom - origen.top,
-    }
-  }
+  const cajas = (nombre: string): Caja[] =>
+    [...pagina.querySelectorAll(`[data-fibra="${nombre}"]`)]
+      .map((e) => e.getBoundingClientRect())
+      // Lo que esta pantalla no muestra no mide nada.
+      .filter((r) => r.width > 0)
+      .map((r) => ({
+        izq: r.left - origen.left,
+        der: r.right - origen.left,
+        arriba: r.top - origen.top,
+        abajo: r.bottom - origen.top,
+      }))
+  const caja = (nombre: string) => cajas(nombre)[0]
   const portada = caja('portada')
   const textos = caja('textos')
   const ancho = origen.width
@@ -100,10 +103,12 @@ function medir(pagina: HTMLElement): Plano {
     margen: textos.izq,
     portada,
     textos,
-    proyectos: caja('proyectos'),
     nombre: caja('nombre'),
     tituloProyectos: caja('tituloProyectos'),
     tituloContacto: caja('tituloContacto'),
+    carriles: cajas('carril'),
+    destinos: cajas('destino'),
+    obstaculos: cajas('obstaculo'),
   }
 }
 
@@ -152,12 +157,12 @@ export function montarEscena(
     })
   }
 
-  function vidrio(vertexShader: string, fragmentShader: string) {
+  function vidrio(vertexShader: string, fragmentShader: string, puntos: number) {
     return new ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms,
-      defines: { PUNTOS },
+      defines: { PUNTOS: puntos },
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
@@ -188,7 +193,7 @@ export function montarEscena(
     huella = nueva
     vaciar()
 
-    const { tubos, hebras } = crearCable(plano)
+    const { tubos, hebras, puntos } = crearCable(plano)
     for (const { curva, radio, color } of tubos) {
       const lados = radio > 0.2 ? 48 : 20
       pieza(new TubeGeometry(curva, 48, radio, lados), plastico(color))
@@ -198,13 +203,13 @@ export function montarEscena(
     }
 
     // Sin escritura de profundidad: se pintan de la más lejana a la más cercana.
-    const fondo = (h: Hebra) => h.puntos[PUNTOS - 1].z
+    const fondo = (h: Hebra) => h.puntos[puntos - 1].z
     hebras.sort((a, b) => fondo(a) - fondo(b))
-    uniforms.uCaminos.value = texturaCaminos(hebras)
-    pieza(geometriaHebras(hebras), vidrio(HEBRA_VERT, HEBRA_FRAG), 1)
+    uniforms.uCaminos.value = texturaCaminos(hebras, puntos)
+    pieza(geometriaHebras(hebras, puntos), vidrio(HEBRA_VERT, HEBRA_FRAG, puntos), 1)
     pieza(
       instanciar([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], [0, 1, 2, 0, 2, 3], hebras),
-      vidrio(PUNTA_VERT, PUNTA_FRAG),
+      vidrio(PUNTA_VERT, PUNTA_FRAG, puntos),
       2,
     )
   }
@@ -301,6 +306,8 @@ export function montarEscena(
   const control = new AbortController()
   const { signal } = control
   observador.observe(lienzo)
+  // Si la página crece o encoge, lo de debajo se mueve aunque mida lo mismo.
+  observador.observe(pagina)
   // Los títulos cambian de tamaño con el idioma y al cargar la fuente.
   pagina.querySelectorAll('[data-fibra]').forEach((e) => observador.observe(e))
   window.addEventListener('scroll', () => quieto.matches && pintar(), { signal, passive: true })

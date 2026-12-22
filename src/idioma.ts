@@ -9,6 +9,8 @@ export const TEXTOS = {
     proyectos: 'Proyectos',
     contacto: 'Contacto',
     selector: 'Idioma',
+    demo: 'Demo',
+    codigo: 'Código',
   },
   en: {
     especialidad: 'Full Stack Developer · Applied AI',
@@ -16,6 +18,8 @@ export const TEXTOS = {
     proyectos: 'Projects',
     contacto: 'Contact',
     selector: 'Language',
+    demo: 'Demo',
+    codigo: 'Code',
   },
 } as const
 

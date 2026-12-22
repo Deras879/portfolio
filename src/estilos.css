@@ -13,8 +13,12 @@
   --ancho-titular: 62%;
   --ancho-texto: 100%;
   --texto-s: 1rem;
+  --texto-nota: clamp(1rem, 0.85rem + 0.35vw, 1.375rem);
   --texto-m: clamp(1.0625rem, 0.95rem + 0.5vw, 1.75rem);
   --texto-l: clamp(1.25rem, 1rem + 1.1vw, 2.75rem);
+  --texto-menor: clamp(1.75rem, 1.4rem + 1.2vw, 3rem);
+  --texto-proyecto: clamp(2.5rem, 1.6rem + 3.6vw, 6.5rem);
+  --texto-destacado: clamp(3.25rem, 1.6rem + 7vw, 11rem);
   --texto-seccion: clamp(3.5rem, min(10vw, 18vh), 15rem);
   --texto-titular: clamp(5.25rem, min(15.5vw, 27vh), 25rem);
 
@@ -24,6 +28,10 @@
   --e-3: 1.5rem;
   --e-4: 2.5rem;
   --margen: clamp(1.25rem, 4vw, 4rem);
+  /* Franja que se deja a la fibra junto a cada grupo de proyectos. */
+  --carril: clamp(4.25rem, 17vw, 24rem);
+  /* Hueco en el que la fibra cruza de un lado a otro: cabe el haz entero. */
+  --cruce: max(15rem, min(32vw, 52svh));
 }
 
 *,
@@ -41,6 +49,8 @@ body {
 }
 
 h1,
+h3,
+h4,
 p {
   margin: 0;
 }
@@ -124,10 +134,219 @@ main {
   padding: calc(var(--e-2) * 2 + 44px) var(--margen) var(--margen);
 }
 
-/* Altura provisional, hasta que cada sección tenga su contenido. */
 .proyectos {
-  min-height: max(150svh, 46rem);
-  padding: 22svh var(--margen) 0;
+  /* Abajo, sitio para que el haz se ordene antes de Contacto. */
+  padding: 22svh 0 var(--cruce);
+}
+
+.proyectos > h2 {
+  margin-left: calc(var(--margen) - 0.03em);
+}
+
+.grupo {
+  position: relative;
+  margin-top: var(--cruce);
+  padding: 0 var(--margen);
+}
+
+.grupo.destacado {
+  margin-top: clamp(2.5rem, 9svh, 6rem);
+}
+
+.carril {
+  position: absolute;
+  inset-block: 0;
+  width: var(--carril);
+}
+
+.carril-derecha {
+  padding-right: calc(var(--carril) + var(--e-2));
+}
+
+.carril-derecha > .carril {
+  right: 0;
+}
+
+.carril-izquierda {
+  padding-left: calc(var(--carril) + var(--e-2));
+}
+
+.carril-izquierda > .carril {
+  left: 0;
+}
+
+.rotulo {
+  width: fit-content;
+  margin-bottom: var(--e-3);
+  font-size: var(--texto-l);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+h4 {
+  width: fit-content;
+  margin-left: -0.03em;
+  font-size: var(--texto-proyecto);
+  font-stretch: var(--ancho-titular);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  border-radius: 0.5rem;
+  background: var(--velo-titular);
+  box-shadow: 0 0 0.5rem 0.25rem var(--velo-titular);
+}
+
+.proyecto picture,
+.proyecto img {
+  display: block;
+}
+
+.proyecto img {
+  width: 100%;
+  height: auto;
+}
+
+.explicacion {
+  max-width: 36rem;
+  margin-top: var(--e-3);
+}
+
+.descripcion {
+  text-wrap: pretty;
+}
+
+.tecnologias {
+  margin-top: var(--e-2);
+  font-size: var(--texto-nota);
+  font-weight: 650;
+}
+
+.enlaces {
+  display: flex;
+  gap: var(--e-3);
+  margin-top: var(--e-1);
+  font-weight: 700;
+}
+
+.enlaces a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+.enlaces a:hover {
+  text-decoration-thickness: 4px;
+}
+
+/* Torre Vigía: la pieza grande, con la imagen a sangre. */
+.torre-vigia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+  column-gap: var(--e-4);
+}
+
+.torre-vigia h4 {
+  grid-column: 1 / -1;
+  font-size: var(--texto-destacado);
+}
+
+.terraza {
+  grid-column: 1 / -1;
+  width: calc(100% + var(--margen));
+  max-width: 90rem;
+  margin: var(--e-3) 0 0 calc(var(--margen) * -1);
+}
+
+.buscador {
+  grid-area: 3 / 2;
+  width: 100%;
+  max-width: 700px;
+  /* Tapa el botón que trae la captura de debajo. */
+  margin-top: -8rem;
+  outline: var(--e-1) solid var(--fondo);
+}
+
+.torre-vigia .explicacion {
+  grid-area: 3 / 1;
+}
+
+.proyecto .ficha {
+  display: none;
+}
+
+/* Gastos, sin imagen, se apoya en la letra; Pomodoro, en su reloj. */
+.gastos .descripcion {
+  font-size: var(--texto-l);
+  line-height: 1.3;
+}
+
+.gastos .explicacion {
+  max-width: 46rem;
+}
+
+.pomodoro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--e-4);
+  align-items: start;
+  margin-top: clamp(5rem, 16svh, 10rem);
+}
+
+.pomodoro .explicacion {
+  grid-area: 2 / 1;
+}
+
+.reloj {
+  grid-area: 1 / 2 / 3 / 3;
+  width: 100%;
+  max-width: 38rem;
+}
+
+.neurolead h4 {
+  font-size: var(--texto-destacado);
+}
+
+.neurolead .descripcion {
+  font-size: var(--texto-l);
+  line-height: 1.3;
+}
+
+.neurolead .explicacion {
+  max-width: 50rem;
+}
+
+/* Formación: la misma voz, más baja. */
+.henry .rotulo {
+  font-size: var(--texto-m);
+}
+
+.henry h4 {
+  font-size: var(--texto-menor);
+}
+
+.henry .proyecto {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  column-gap: var(--e-4);
+  align-items: start;
+}
+
+.henry .explicacion {
+  margin-top: var(--e-1);
+  font-size: var(--texto-nota);
+}
+
+.henry .tecnologias {
+  margin-top: var(--e-1);
+}
+
+.henry .proyecto + .proyecto {
+  margin-top: var(--e-4);
 }
 
 .contacto {
@@ -139,11 +358,23 @@ main {
 .idiomas,
 .barra a,
 .especialidad,
-.detalle {
+.detalle,
+.rotulo,
+.descripcion,
+.tecnologias,
+.enlaces {
   width: fit-content;
   border-radius: 1rem;
   background: var(--velo);
   box-shadow: 0 0 1.25rem 0.75rem var(--velo);
+}
+
+/* Junto al carril, un velo más corto: solo cuenta si el cursor empuja una hebra. */
+.rotulo,
+.descripcion,
+.tecnologias,
+.enlaces {
+  box-shadow: 0 0 0.5rem 0.25rem var(--velo);
 }
 
 h1,
@@ -188,6 +419,35 @@ h1 {
   max-width: 34ch;
   text-wrap: balance;
   margin-top: var(--e-1);
+}
+
+@media (max-width: 48rem) {
+  .torre-vigia {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pomodoro,
+  .henry .proyecto {
+    display: block;
+  }
+
+  /* El buscador no se leería a este tamaño: en su lugar va la ficha del móvil. */
+  .proyecto .buscador {
+    display: none;
+  }
+
+  .proyecto .ficha {
+    display: block;
+    width: 72%;
+    max-width: 326px;
+    margin-top: var(--e-4);
+    order: 1;
+  }
+
+  .reloj {
+    margin-top: var(--e-3);
+  }
 }
 
 @media (max-aspect-ratio: 1) {
