@@ -268,6 +268,7 @@ h4 {
 
 .buscador {
   grid-area: 3 / 2;
+  align-self: start;
   width: 100%;
   max-width: 700px;
   /* Tapa el botón que trae la captura de debajo. */
