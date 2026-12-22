@@ -230,12 +230,14 @@ export function montarEscena(
     if (quieto.matches) pintarQuieto()
   }
 
-  /** Lleva el lienzo a la parte visible de la página, y la cámara con él. */
+  /**
+   * El lienzo está fijo a la ventana y es la cámara la que baja por la página. Así no hay
+   * borde que pueda asomar en un salto rápido (tecla Fin, rueda a fondo), cuando el
+   * navegador desplaza la página antes de que este código se entere.
+   */
   function pintar() {
-    const sobra = (lienzo.clientHeight - innerHeight) / 2
-    const arriba = -pagina.getBoundingClientRect().top - sobra
-    lienzo.style.transform = `translateY(${arriba}px)`
-    camara.position.y = -(arriba + lienzo.clientHeight / 2) / plano.unidad
+    const altura = -pagina.getBoundingClientRect().top
+    camara.position.y = -(altura + lienzo.clientHeight / 2) / plano.unidad
     renderer.render(escena, camara)
   }
 
