@@ -32,6 +32,8 @@ test('sin WebGL se ven el nombre, la especialidad y el enlace a GitHub', () => {
   expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
     'https://github.com/Deras879',
   )
+  expect(screen.getByRole('region', { name: 'Proyectos' })).toBeDefined()
+  expect(screen.getByRole('region', { name: 'Contacto' })).toBeDefined()
   expect(container.querySelector('canvas')).toBeNull()
 })
 
@@ -59,6 +61,10 @@ test('el selector cambia el idioma y marca el activo', () => {
   expect(screen.getByText(EN)).toBeDefined()
   expect(screen.getByText('Voice agents, AI assistants & n8n automation')).toBeDefined()
   expect(screen.queryByText(ES)).toBeNull()
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+    'Projects',
+    'Contact',
+  ])
   expect(en.getAttribute('aria-pressed')).toBe('true')
   expect(document.documentElement.lang).toBe('en')
 })

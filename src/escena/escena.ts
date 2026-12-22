@@ -1,16 +1,17 @@
 import {
   CircleGeometry,
-  CubicBezierCurve3,
   CustomBlending,
+  DataTexture,
   DoubleSide,
-  Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Float32BufferAttribute,
+  FloatType,
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
   PerspectiveCamera,
+  RGBAFormat,
   Scene,
   ShaderMaterial,
   TubeGeometry,
@@ -18,7 +19,7 @@ import {
   WebGLRenderer,
   type BufferGeometry,
 } from 'three'
-import { crearCable, RADIO_FUNDA, RADIO_TUBO, type Hebra } from './cable.ts'
+import { crearCable, DISTANCIA, PUNTOS, type Caja, type Hebra, type Plano } from './cable.ts'
 import {
   HEBRA_FRAG,
   HEBRA_VERT,
@@ -30,9 +31,6 @@ import {
 
 const LASER = 0xf0122d
 const VIDRIO = 0x2f6f70
-const FUNDA = 0xffcc00
-const SEGMENTOS = 90
-const DISTANCIA = 10
 /** Instante elegido para la imagen quieta de "reducir movimiento". */
 const INSTANTE_QUIETO = 21.4
 
@@ -40,29 +38,28 @@ function rgb(hex: number) {
   return new Vector3((hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255)
 }
 
-/** Una cinta (o un cuadrado) por hebra; el sombreador le da forma con estos atributos. */
+/** Una cinta (o un cuadrado) por hebra; el sombreador le da forma. */
 function instanciar(posiciones: number[], indices: number[], hebras: Hebra[]) {
   const g = new InstancedBufferGeometry()
   g.instanceCount = hebras.length
   g.setAttribute('position', new Float32BufferAttribute(posiciones, 3))
   g.setIndex(indices)
-  const atributo = (nombre: string, valor: (h: Hebra) => number[]) =>
-    g.setAttribute(nombre, new InstancedBufferAttribute(new Float32Array(hebras.flatMap(valor)), 3))
-  atributo('aP0', (h) => h.curva.v0.toArray())
-  atributo('aP1', (h) => h.curva.v1.toArray())
-  atributo('aP2', (h) => h.curva.v2.toArray())
-  atributo('aP3', (h) => h.curva.v3.toArray())
-  atributo('aColor', (h) => rgb(h.color).toArray())
-  atributo('aDatos', (h) => [h.radio, h.fase, h.periodo])
+  const atributo = (nombre: string, tamano: number, valor: (h: Hebra) => number[]) =>
+    g.setAttribute(
+      nombre,
+      new InstancedBufferAttribute(new Float32Array(hebras.flatMap(valor)), tamano),
+    )
+  atributo('aColor', 3, (h) => rgb(h.color).toArray())
+  atributo('aDatos', 4, (h) => [h.radio, h.fase, h.separacion, h.destino ? 1 : 0])
   return g
 }
 
 function geometriaHebras(hebras: Hebra[]) {
   const posiciones: number[] = []
   const indices: number[] = []
-  for (let i = 0; i <= SEGMENTOS; i++) {
-    posiciones.push(i / SEGMENTOS, -1, 0, i / SEGMENTOS, 1, 0)
-    if (i < SEGMENTOS) {
+  for (let i = 0; i < PUNTOS; i++) {
+    posiciones.push(i, -1, 0, i, 1, 0)
+    if (i < PUNTOS - 1) {
       const a = i * 2
       indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
     }
@@ -70,17 +67,55 @@ function geometriaHebras(hebras: Hebra[]) {
   return instanciar(posiciones, indices, hebras)
 }
 
-export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2RenderingContext) {
+function texturaCaminos(hebras: Hebra[]) {
+  const datos = new Float32Array(hebras.length * PUNTOS * 4)
+  hebras.forEach(({ puntos, largo }, fila) =>
+    puntos.forEach((p, i) =>
+      datos.set([p.x, p.y, p.z, (largo * i) / (PUNTOS - 1)], (fila * PUNTOS + i) * 4),
+    ),
+  )
+  const textura = new DataTexture(datos, PUNTOS, hebras.length, RGBAFormat, FloatType)
+  textura.needsUpdate = true
+  return textura
+}
+
+/** Mide la página; todo lo que la fibra recorre sale de aquí. */
+function medir(pagina: HTMLElement): Plano {
+  const origen = pagina.getBoundingClientRect()
+  const caja = (nombre: string): Caja => {
+    const r = pagina.querySelector(`[data-fibra="${nombre}"]`)!.getBoundingClientRect()
+    return {
+      izq: r.left - origen.left,
+      der: r.right - origen.left,
+      arriba: r.top - origen.top,
+      abajo: r.bottom - origen.top,
+    }
+  }
+  const portada = caja('portada')
+  const textos = caja('textos')
+  const ancho = origen.width
+  return {
+    ancho,
+    unidad: Math.max(66, Math.min(ancho / 10, (portada.abajo - portada.arriba) / 6.3)),
+    margen: textos.izq,
+    portada,
+    textos,
+    proyectos: caja('proyectos'),
+    nombre: caja('nombre'),
+    tituloProyectos: caja('tituloProyectos'),
+    tituloContacto: caja('tituloContacto'),
+  }
+}
+
+export function montarEscena(
+  lienzo: HTMLCanvasElement,
+  contexto: WebGL2RenderingContext,
+  pagina: HTMLElement,
+) {
   const renderer = new WebGLRenderer({ canvas: lienzo, context: contexto, alpha: true })
   const escena = new Scene()
   const camara = new PerspectiveCamera(35, 1, 0.1, 40)
   camara.position.z = DISTANCIA
-  const haz = new Group()
-  escena.add(haz)
-
-  const { tubos, hebras } = crearCable()
-  // Sin escritura de profundidad: se pintan de la más lejana a la más cercana.
-  hebras.sort((a, b) => a.curva.v3.z - b.curva.v3.z)
 
   const uniforms = {
     uTiempo: { value: 0 },
@@ -89,19 +124,19 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
     uFuerza: { value: 0 },
     uFoco: { value: DISTANCIA },
     uPixel: { value: 0.001 },
+    uCaminos: { value: null as DataTexture | null },
+    uParalaje: { value: 1 },
+    uMedioAlto: { value: 1 },
+    uOrigen: { value: 0 },
     uLaser: { value: rgb(LASER) },
     uVidrio: { value: rgb(VIDRIO) },
   }
 
-  const geometrias: BufferGeometry[] = []
-  const materiales: ShaderMaterial[] = []
   function pieza(geometria: BufferGeometry, material: ShaderMaterial, orden = 0) {
-    geometrias.push(geometria)
-    materiales.push(material)
     const malla = new Mesh(geometria, material)
     malla.frustumCulled = false
     malla.renderOrder = orden
-    haz.add(malla)
+    escena.add(malla)
     return malla
   }
 
@@ -109,34 +144,20 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
     return new ShaderMaterial({
       vertexShader: PLASTICO_VERT,
       fragmentShader: PLASTICO_FRAG,
-      uniforms: { uColor: { value: rgb(color).multiplyScalar(tono) } },
+      uniforms: {
+        uColor: { value: rgb(color).multiplyScalar(tono) },
+        uParalaje: uniforms.uParalaje,
+        uFoco: uniforms.uFoco,
+      },
     })
   }
-  function tuboCortado(curva: CubicBezierCurve3, radio: number, color: number, lados: number) {
-    pieza(new TubeGeometry(curva, 32, radio, lados), plastico(color))
-    const tapa = pieza(new CircleGeometry(radio, lados), plastico(color, 0.62))
-    tapa.position.copy(curva.getPoint(1))
-    tapa.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), curva.getTangent(1))
-  }
-
-  tuboCortado(
-    new CubicBezierCurve3(
-      new Vector3(1.6, -6, 0),
-      new Vector3(0.5, -4, 0),
-      new Vector3(0, -2, 0),
-      new Vector3(0, 0, 0),
-    ),
-    RADIO_FUNDA,
-    FUNDA,
-    48,
-  )
-  for (const { curva, color } of tubos) tuboCortado(curva, RADIO_TUBO, color, 20)
 
   function vidrio(vertexShader: string, fragmentShader: string) {
     return new ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms,
+      defines: { PUNTOS },
       transparent: true,
       depthWrite: false,
       side: DoubleSide,
@@ -146,12 +167,47 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
       blendDst: OneMinusSrcAlphaFactor,
     })
   }
-  pieza(geometriaHebras(hebras), vidrio(HEBRA_VERT, HEBRA_FRAG), 1)
-  pieza(
-    instanciar([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], [0, 1, 2, 0, 2, 3], hebras),
-    vidrio(PUNTA_VERT, PUNTA_FRAG),
-    2,
-  )
+
+  function vaciar() {
+    for (const malla of [...escena.children] as Mesh<BufferGeometry, ShaderMaterial>[]) {
+      escena.remove(malla)
+      malla.geometry.dispose()
+      malla.material.dispose()
+    }
+    uniforms.uCaminos.value?.dispose()
+  }
+
+  let plano: Plano
+  let huella = ''
+
+  /** Traza el cable entero para la página tal como está ahora. */
+  function trazar() {
+    plano = medir(pagina)
+    const nueva = JSON.stringify(plano)
+    if (nueva === huella) return
+    huella = nueva
+    vaciar()
+
+    const { tubos, hebras } = crearCable(plano)
+    for (const { curva, radio, color } of tubos) {
+      const lados = radio > 0.2 ? 48 : 20
+      pieza(new TubeGeometry(curva, 48, radio, lados), plastico(color))
+      const tapa = pieza(new CircleGeometry(radio, lados), plastico(color, 0.62))
+      tapa.position.copy(curva.getPoint(1))
+      tapa.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), curva.getTangent(1))
+    }
+
+    // Sin escritura de profundidad: se pintan de la más lejana a la más cercana.
+    const fondo = (h: Hebra) => h.puntos[PUNTOS - 1].z
+    hebras.sort((a, b) => fondo(a) - fondo(b))
+    uniforms.uCaminos.value = texturaCaminos(hebras)
+    pieza(geometriaHebras(hebras), vidrio(HEBRA_VERT, HEBRA_FRAG), 1)
+    pieza(
+      instanciar([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], [0, 1, 2, 0, 2, 3], hebras),
+      vidrio(PUNTA_VERT, PUNTA_FRAG),
+      2,
+    )
+  }
 
   const quieto = matchMedia('(prefers-reduced-motion: reduce)')
   let peticion = 0
@@ -160,34 +216,35 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
   const punteroDeseado = new Vector3(0, 0, -1)
 
   function ajustar() {
+    trazar()
     const ancho = lienzo.clientWidth
     const alto = lienzo.clientHeight
-    if (!ancho || !alto) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(Math.max(devicePixelRatio, 1), 2))
     renderer.setSize(ancho, alto, false)
+    const { unidad } = plano
     camara.aspect = ancho / alto
+    camara.fov = (Math.atan(alto / unidad / 2 / DISTANCIA) * 360) / Math.PI
     camara.updateProjectionMatrix()
-    const medioAlto = DISTANCIA * Math.tan((camara.fov * Math.PI) / 360)
-    const medioAncho = medioAlto * camara.aspect
-    uniforms.uPixel.value = (2 * medioAlto) / DISTANCIA / alto
-
-    if (camara.aspect > 1) {
-      haz.position.set(medioAncho * 0.6, -medioAlto * 0.7, 0)
-      haz.rotation.set(0.25, 0, 0.14)
-      haz.scale.setScalar(1)
-    } else {
-      haz.position.set(medioAncho * 0.3, -medioAlto * 0.8, 0)
-      haz.rotation.set(0.25, 0, 0.16)
-      haz.scale.setScalar(0.54)
-    }
+    uniforms.uPixel.value = 1 / unidad / DISTANCIA
+    uniforms.uMedioAlto.value = innerHeight / 2 / unidad
     if (quieto.matches) pintarQuieto()
+  }
+
+  /** Lleva el lienzo a la parte visible de la página, y la cámara con él. */
+  function pintar() {
+    const sobra = (lienzo.clientHeight - innerHeight) / 2
+    const arriba = -pagina.getBoundingClientRect().top - sobra
+    lienzo.style.transform = `translateY(${arriba}px)`
+    camara.position.y = -(arriba + lienzo.clientHeight / 2) / plano.unidad
+    renderer.render(escena, camara)
   }
 
   function pintarQuieto() {
     uniforms.uTiempo.value = INSTANTE_QUIETO
     uniforms.uOleada.value = -100
     uniforms.uFuerza.value = 0
-    renderer.render(escena, camara)
+    uniforms.uParalaje.value = 0
+    pintar()
   }
 
   function cuadro(ahora: number) {
@@ -199,12 +256,13 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
     const k = 1 - Math.exp(-dt * 7)
     uniforms.uPuntero.value.lerp(punteroDeseado, k).normalize()
     uniforms.uFuerza.value += (fuerzaDeseada - uniforms.uFuerza.value) * k
-    renderer.render(escena, camara)
+    pintar()
   }
 
   function arrancar() {
     cancelAnimationFrame(peticion)
     if (quieto.matches) return pintarQuieto()
+    uniforms.uParalaje.value = 1
     anterior = performance.now()
     peticion = requestAnimationFrame(cuadro)
   }
@@ -228,7 +286,9 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
   }
   function pulsar(e: PointerEvent) {
     mover(e)
-    if (!quieto.matches) uniforms.uOleada.value = uniforms.uTiempo.value
+    if (quieto.matches) return
+    uniforms.uOleada.value = uniforms.uTiempo.value
+    uniforms.uOrigen.value = -scrollY / plano.unidad
   }
   function perderContexto() {
     cancelAnimationFrame(peticion)
@@ -239,6 +299,9 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
   const control = new AbortController()
   const { signal } = control
   observador.observe(lienzo)
+  // Los títulos cambian de tamaño con el idioma y al cargar la fuente.
+  pagina.querySelectorAll('[data-fibra]').forEach((e) => observador.observe(e))
+  window.addEventListener('scroll', () => quieto.matches && pintar(), { signal, passive: true })
   quieto.addEventListener('change', arrancar, { signal })
   window.addEventListener('pointermove', mover, { signal, passive: true })
   window.addEventListener('pointerdown', pulsar, { signal, passive: true })
@@ -254,8 +317,7 @@ export function montarEscena(lienzo: HTMLCanvasElement, contexto: WebGL2Renderin
     cancelAnimationFrame(peticion)
     observador.disconnect()
     control.abort()
-    geometrias.forEach((g) => g.dispose())
-    materiales.forEach((m) => m.dispose())
+    vaciar()
     renderer.dispose()
   }
 }

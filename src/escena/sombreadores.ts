@@ -8,63 +8,77 @@ uniform float uFuerza;   // 0 sin puntero, 1 con él
 uniform float uFoco;     // distancia enfocada
 uniform float uPixel;    // tamaño de un píxel a distancia 1
 
-attribute vec3 aP0;
-attribute vec3 aP1;
-attribute vec3 aP2;
-attribute vec3 aP3;
-attribute vec3 aColor;
-attribute vec3 aDatos;   // radio, fase, periodo
+uniform sampler2D uCaminos;   // una fila por hebra: posición y distancia recorrida
+uniform float uParalaje;      // 0 con "reducir movimiento": todo se desplaza con la página
+uniform float uMedioAlto;     // media ventana, en unidades 3D
+uniform float uOrigen;        // altura desde la que baja la última oleada
 
-vec3 bezier(float t) {
-  float s = 1.0 - t;
-  return s*s*s*aP0 + 3.0*s*s*t*aP1 + 3.0*s*t*t*aP2 + t*t*t*aP3;
+attribute vec3 aColor;
+attribute vec4 aDatos;        // radio, fase, separación entre pulsos, destino
+
+const float ULTIMO = float(PUNTOS - 1);
+
+vec4 camino(float i) {
+  return texelFetch(uCaminos, ivec2(int(clamp(i, 0.0, ULTIMO)), gl_InstanceID), 0);
 }
 
-vec3 empuje(vec3 v, float t) {
+// Al espacio de la cámara. Sin paralaje, la altura en pantalla no depende de la profundidad.
+vec3 aCamara(vec3 p) {
+  vec3 v = (modelViewMatrix * vec4(p, 1.0)).xyz;
+  v.y *= mix(-v.z / uFoco, 1.0, uParalaje);
+  return v;
+}
+
+vec3 empuje(vec3 v, float s) {
   vec3 delta = v - uPuntero * dot(v, uPuntero);
   float d = length(delta) + 1e-4;
-  float e = length(modelMatrix[0].xyz);   // el doblez encoge con el haz en móvil
-  return delta / d * exp(-d * d / (0.8 * e * e)) * 0.42 * e * uFuerza * smoothstep(0.04, 0.45, t);
+  return delta / d * exp(-d * d / 0.8) * 0.42 * uFuerza * smoothstep(0.2, 1.4, s);
 }
 
-// Punto de la hebra en espacio de cámara, con el vaivén y sin el empuje.
-vec3 reposo(float t) {
-  vec3 p = bezier(t);
+// Punto de la hebra con el vaivén y sin el empuje.
+vec3 reposo(vec4 c) {
   float f = aDatos.y * 6.283;
-  p += vec3(sin(uTiempo * 0.55 + f), 0.0, cos(uTiempo * 0.43 + f)) * 0.07 * t * t;
-  return (modelViewMatrix * vec4(p, 1.0)).xyz;
+  vec3 vaiven = vec3(sin(uTiempo * 0.55 + f), 0.0, cos(uTiempo * 0.43 + f));
+  return aCamara(c.xyz + vaiven * 0.045 * smoothstep(0.3, 2.5, c.w) * (1.0 - 0.8 * aDatos.w));
 }
 
-// Cabeza del pulso: recorre la hebra de 0 a 1 y sigue hasta 1.7 para dejar una pausa.
-float cabeza() { return fract(uTiempo / aDatos.z + aDatos.y) * 1.7; }
-float cabezaOleada() { return (uTiempo - uOleada) * 0.75 - aDatos.y * 0.25; }
+// Distancia por detrás de la cabeza del pulso: los pulsos bajan en fila por la hebra.
+float trasPulso(float s) {
+  return mod(uTiempo * 1.5 + aDatos.y * 40.0 - s, aDatos.z);
+}
+float trasOleada(float y) {
+  return (uTiempo - uOleada) * 5.0 - (uOrigen - y) - aDatos.y * 1.2;
+}
 
 float desenfoque(float z) { return abs(-z - uFoco) * 0.0085; }
 `
 
 export const HEBRA_VERT = /* glsl */ `
 ${COMUN}
-varying float vT;
+varying float vRecorrido;
 varying float vX;        // distancia al eje, en radios
 varying float vBorde;    // suavizado por desenfoque, en radios
 varying float vTenue;
 varying float vVisible;
-varying float vCabeza;
-varying float vOleada;
+varying float vPulso;
+varying float vTrasOleada;
 varying float vFuga;
 varying vec3 vColor;
 
 void main() {
-  float t = position.x;
-  const float e = 0.012;
-  vec3 a = reposo(t - e), b = reposo(t), c = reposo(t + e);
-  vec3 ea = empuje(a, t - e), eb = empuje(b, t), ec = empuje(c, t + e);
+  float i = position.x;
+  vec4 ca = camino(i - 1.0), cb = camino(i), cc = camino(i + 1.0);
+  float recorrido = cb.w;
+  float resta = camino(ULTIMO).w - recorrido;
+  vec3 a = reposo(ca), b = reposo(cb), c = reposo(cc);
+  vec3 ea = empuje(a, ca.w), eb = empuje(b, cb.w), ec = empuje(c, cc.w);
   vec3 v = b + eb;
   vec3 tangente = (c + ec) - (a + ea);
 
   // Como en la fibra real, la luz se escapa donde la curva se cierra.
   float paso = length(tangente) * 0.5;
-  vFuga = clamp(length(ea + ec - 2.0 * eb) / (paso * paso) * 0.6 * length(modelMatrix[0].xyz), 0.0, 1.0);
+  vFuga = clamp(length(ea + ec - 2.0 * eb) / (paso * paso) * 0.6, 0.0, 1.0)
+    * step(0.5, i) * step(i, ULTIMO - 0.5);
 
   float radio = max(aDatos.x, uPixel * -v.z * 0.6);
   float coc = desenfoque(v.z);
@@ -72,17 +86,17 @@ void main() {
   vec3 lado = cross(normalize(tangente), normalize(v));
   // De frente a la cámara, o bajo una punta desenfocada, la cinta se vería como un corte.
   float frente = smoothstep(0.02, 0.2, length(lado));
-  float remate = mix(1.0, smoothstep(1.0, 0.93, t), clamp(coc / radio, 0.0, 1.0));
+  float remate = mix(1.0, smoothstep(0.0, 0.3, resta), clamp(coc / radio, 0.0, 1.0));
   vTenue = aDatos.x / radio;
   vVisible = frente * remate;
   lado = normalize(lado);
   v += lado * position.y * ancho;
 
-  vT = t;
+  vRecorrido = recorrido;
   vX = position.y * ancho / radio;
   vBorde = coc / radio;
-  vCabeza = cabeza();
-  vOleada = cabezaOleada();
+  vPulso = trasPulso(recorrido);
+  vTrasOleada = trasOleada(cb.y);
   vColor = aColor;
   gl_Position = projectionMatrix * vec4(v, 1.0);
 }
@@ -91,19 +105,18 @@ void main() {
 export const HEBRA_FRAG = /* glsl */ `
 uniform vec3 uLaser;
 uniform vec3 uVidrio;
-varying float vT;
+varying float vRecorrido;
 varying float vX;
 varying float vBorde;
 varying float vTenue;
 varying float vVisible;
-varying float vCabeza;
-varying float vOleada;
+varying float vPulso;
+varying float vTrasOleada;
 varying float vFuga;
 varying vec3 vColor;
 
-float pulso(float cabeza) {
-  float d = cabeza - vT;
-  return d > 0.0 ? exp(-d * 9.0) : exp(d * 70.0);
+float brilla(float d) {
+  return smoothstep(0.0, 0.06, d) * exp(-max(d, 0.0) * 2.1);
 }
 
 void main() {
@@ -119,12 +132,12 @@ void main() {
   float alfa = cuerpo * mix(0.55, 0.95, canto);
 
   // Los primeros centímetros conservan el recubrimiento de color.
-  float pelada = smoothstep(0.17, 0.19, vT + fract(vBorde + vColor.r * 7.0) * 0.06);
+  float pelada = smoothstep(0.55, 0.6, vRecorrido + fract(vColor.r * 7.0) * 0.2);
   vec3 funda = vColor * (1.08 - 0.45 * canto) + reflejo * 0.2;
   color = mix(funda, color, pelada);
   alfa = mix(cuerpo, alfa, pelada);
 
-  float luz = max(pulso(vCabeza), pulso(vOleada));
+  float luz = max(brilla(vPulso), brilla(vTrasOleada));
   float nucleo = max(luz, 0.1) * pelada;
   float fuga = vFuga * (0.45 + 0.55 * luz) * pelada;
   float s = 1.0 + vBorde;
@@ -152,22 +165,25 @@ varying vec2 vP;         // posición en radios
 varying float vBorde;
 varying float vLuz;
 
-float llegada(float cabeza) {
-  float d = cabeza - 1.0;
-  return d > 0.0 ? exp(-d * 5.5) : exp(d * 45.0);
+float llegada(float d) {
+  return smoothstep(0.0, 0.08, d) * exp(-max(d, 0.0) * 1.3);
 }
 
 void main() {
-  vec3 v = reposo(1.0);
-  v += empuje(v, 1.0);
-  float radio = max(aDatos.x * 1.25, uPixel * -v.z * 0.9);
+  vec4 c = camino(ULTIMO);
+  vec3 v = reposo(c);
+  v += empuje(v, c.w);
+  float radio = max(aDatos.x * (1.25 + 0.55 * aDatos.w), uPixel * -v.z * (0.9 + 0.6 * aDatos.w));
   float coc = desenfoque(v.z) * 1.5;
   float ancho = radio * 9.0 + coc;
   v.xy += position.xy * ancho;
   vP = position.xy * ancho / radio;
   vBorde = coc / radio;
-  vLuz = max(llegada(cabeza()), llegada(cabezaOleada()));
   gl_Position = projectionMatrix * vec4(v, 1.0);
+  // Las que llegan a un título se encienden al entrar en pantalla y ya no se apagan.
+  float enPantalla = -v.y / (uMedioAlto * -v.z / uFoco);
+  float destino = aDatos.w * mix(1.0, smoothstep(0.85, 0.35, enPantalla), uParalaje);
+  vLuz = max(destino, max(llegada(trasPulso(c.w)), llegada(trasOleada(c.y))));
 }
 `
 
@@ -202,8 +218,11 @@ void main() {
 export const PLASTICO_VERT = /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vVista;
+uniform float uParalaje;
+uniform float uFoco;
 void main() {
   vec4 v = modelViewMatrix * vec4(position, 1.0);
+  v.y *= mix(-v.z / uFoco, 1.0, uParalaje);
   vNormal = normalMatrix * normal;
   vVista = -v.xyz;
   gl_Position = projectionMatrix * v;

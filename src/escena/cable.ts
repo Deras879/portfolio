@@ -1,32 +1,66 @@
-import { CubicBezierCurve3, Vector3 } from 'three'
+import { CatmullRomCurve3, CubicBezierCurve3, Quaternion, Vector3, type Curve } from 'three'
 
 /**
  * Anatomía de un cable real de 144 fibras: 12 tubos de 12 hebras, con el código
- * de colores TIA-598. Coordenadas locales: la boca de la funda está en el
- * origen y el cable sale hacia +Y.
+ * de colores TIA-598. El cable entra por la derecha de la portada y las hebras
+ * bajan por toda la página: unas acaban en la portada, otras en Proyectos y las
+ * últimas, ya ordenadas, en Contacto.
  */
 const COLORES = [
   0x1f6fc4, 0xf07d1a, 0x2f9e4f, 0x8a5a34, 0x7b8a92, 0xf4f6f2,
   0xd8262e, 0x1d2324, 0xf7d417, 0x7c4fa3, 0xf2a0b4, 0x3cc4c9,
 ]
 const HEBRAS_POR_TUBO = 12
+const HEBRAS_EN_CONTACTO = 40
 
 export const RADIO_FUNDA = 0.4
 export const RADIO_TUBO = 0.082
+/** Puntos con los que se dibuja cada hebra, repartidos a distancias iguales. */
+export const PUNTOS = 256
+/** Distancia de la cámara al plano de la página (z = 0). */
+export const DISTANCIA = 10
+
+/** Rectángulo en píxeles de la página, sin contar el scroll. */
+export interface Caja {
+  izq: number
+  der: number
+  arriba: number
+  abajo: number
+}
+
+/** Lo que la fibra necesita saber de la página. */
+export interface Plano {
+  ancho: number
+  /** Píxeles por unidad 3D, en el plano de la página. */
+  unidad: number
+  margen: number
+  portada: Caja
+  proyectos: Caja
+  nombre: Caja
+  /** Especialidad y detalle. */
+  textos: Caja
+  tituloProyectos: Caja
+  tituloContacto: Caja
+}
 
 export interface Tubo {
-  curva: CubicBezierCurve3
+  curva: Curve<Vector3>
+  radio: number
   color: number
 }
 
 export interface Hebra {
-  curva: CubicBezierCurve3
+  /** Recorrido completo, para dibujarla o para seguirla con una cámara. */
+  puntos: Vector3[]
+  largo: number
   color: number
   radio: number
-  /** Desfase, de 0 a 1, del pulso de luz. */
+  /** Desfase, de 0 a 1, de los pulsos de luz. */
   fase: number
-  /** Segundos entre pulsos. */
-  periodo: number
+  /** Distancia entre pulsos. */
+  separacion: number
+  /** Si su punta se queda encendida cuando llega a la pantalla. */
+  destino: boolean
 }
 
 /** Azar con semilla (mulberry32): el haz es siempre el mismo. */
@@ -39,50 +73,252 @@ function crearAzar(semilla: number) {
   }
 }
 
-export function crearCable(): { tubos: Tubo[]; hebras: Hebra[] } {
+const mezclar = (a: number, b: number, t: number) => a + (b - a) * t
+
+export function crearCable(plano: Plano): { tubos: Tubo[]; hebras: Hebra[] } {
+  const { ancho, unidad: u, margen, portada, proyectos, nombre, textos } = plano
+  const { tituloProyectos, tituloContacto } = plano
   const azar = crearAzar(598)
-  const tubos: Tubo[] = []
-  const hebras: Hebra[] = []
+  /** De píxeles de página a coordenadas 3D. */
+  const en = (x: number, y: number, z = 0) => new Vector3((x - ancho / 2) / u, -y / u, z)
 
-  COLORES.forEach((color, i) => {
-    const angulo = (i / COLORES.length) * Math.PI * 2
-    const fuera = new Vector3(Math.cos(angulo), 0, Math.sin(angulo))
-    const largo = 0.55 + azar() * 0.75
-    const base = fuera.clone().multiplyScalar(RADIO_FUNDA - RADIO_TUBO - 0.03)
-    const punto = (alto: number, abre: number) =>
-      base.clone().addScaledVector(fuera, abre).setY(alto)
-    const curva = new CubicBezierCurve3(
-      punto(-0.4, 0),
-      punto(largo * 0.35, 0),
-      punto(largo * 0.7, largo * 0.12),
-      punto(largo, largo * 0.34),
-    )
-    tubos.push({ curva, color })
+  // Con sitio a la derecha del nombre, el cable se abre ahí; si no, bajo el texto.
+  const aLaDerecha = ancho - nombre.der > 3.2 * u
+  const boca = aLaDerecha
+    ? en(mezclar(nombre.der, ancho, 0.62), portada.arriba + (portada.abajo - portada.arriba) * 0.3, 0)
+    : en(ancho * 0.74, textos.abajo + 1.15 * u, 0)
+  const rumbo = new Vector3(-0.42, -0.86, 0.3).normalize()
+  const giro = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), rumbo)
 
-    const salida = curva.getTangent(1)
-    for (let j = 0; j < HEBRAS_POR_TUBO; j++) {
-      const giro = azar() * Math.PI * 2
-      const r = Math.sqrt(azar())
-      const lado = new Vector3(Math.cos(giro) * r, 0, Math.sin(giro) * r)
-      const l = 2.2 + azar() * 4.2
-      const inicio = curva.getPoint(0.96).addScaledVector(lado, RADIO_TUBO * 0.6)
-      const en = (avance: number, abre: number, cae: number) =>
+  const borde = en(ancho, 0).x
+  const tubos: Tubo[] = [
+    {
+      // Entra por el borde derecho: ahí el rebote del scroll no puede enseñar el corte.
+      curva: new CubicBezierCurve3(
+        new Vector3(borde + 1.6, boca.y + 0.75, 0),
+        new Vector3(mezclar(boca.x, borde, 0.7), boca.y + 1.15, 0),
+        boca.clone().addScaledVector(rumbo, -0.9),
+        boca,
+      ),
+      radio: RADIO_FUNDA,
+      color: 0xffcc00,
+    },
+  ]
+
+  // La vuelta final, en U, cabe entre el título de Contacto y el borde derecho.
+  const anchoVuelta = Math.min(2.4, (ancho * 0.94 - tituloContacto.der) / u - 0.4)
+  const radioVuelta = 0.45
+  const centro = en(ancho * 0.94, tituloContacto.abajo + 0.75 * u)
+  centro.x -= anchoVuelta + radioVuelta
+  centro.y += radioVuelta
+  const entrada = new Vector3(
+    Math.min(0, centro.x - 0.9),
+    centro.y + radioVuelta + anchoVuelta + 0.5,
+    0,
+  )
+
+  // El cauce: por dónde baja el haz, de lado a lado de la página.
+  const largoProyectos = proyectos.abajo - proyectos.arriba
+  const alto = (parte: number) => proyectos.arriba + largoProyectos * parte
+  const medioTitulo = (tituloProyectos.arriba + tituloProyectos.abajo) / 2
+  const cauce = new CatmullRomCurve3(
+    [
+      boca.clone().addScaledVector(rumbo, 1.5).setZ(0.2),
+      en(mezclar(margen, ancho, aLaDerecha ? 0.66 : 0.5), mezclar(-boca.y * u, portada.abajo, 0.72)),
+      en(ancho * 0.72, portada.abajo),
+      en(ancho * 0.87, medioTitulo),
+      en(ancho * 0.74, mezclar(tituloProyectos.abajo, alto(1), 0.3)),
+      en(ancho * 0.34, mezclar(tituloProyectos.abajo, alto(1), 0.52)),
+      en(ancho * 0.2, mezclar(tituloProyectos.abajo, alto(1), 0.72)),
+      entrada,
+      // Siempre hacia abajo: en pantallas bajas el cable se abre cerca del final de la portada.
+    ].filter((p, i, todos) => i === 0 || p.y < todos[0].y - 0.6),
+    false,
+    'centripetal',
+  )
+
+  /** Punto del cauce para una hebra concreta, que gira despacio alrededor del centro. */
+  function seguir(t: number, angulo: number, radio: number) {
+    const tangente = cauce.getTangent(t)
+    const a = angulo + t * 7
+    const r = radio * (1 + 0.5 * Math.sin(t * 9 + angulo))
+    return cauce
+      .getPoint(t)
+      .add(new Vector3(-tangente.y, tangente.x, 0).normalize().multiplyScalar(Math.cos(a) * r))
+      .setZ(Math.sin(a) * r)
+  }
+
+  /** ¿Pasa por detrás de alguno de estos textos? */
+  function tapa(puntos: Vector3[], cajas: Caja[]) {
+    const aire = 0.12 * u
+    const centro = (portada.arriba + portada.abajo) / 2
+    return puntos.some((p) => {
+      const escala = DISTANCIA / (DISTANCIA - p.z)
+      const x = ancho / 2 + p.x * u * escala
+      const y = -p.y * u
+      const yPortada = centro + (y - centro) * escala
+      return cajas.some(
+        (c) =>
+          x > c.izq - aire &&
+          x < c.der + aire &&
+          ((y > c.arriba - aire && y < c.abajo + aire) ||
+            (yPortada > c.arriba - aire && yPortada < c.abajo + aire)),
+      )
+    })
+  }
+
+  const suave = (puntos: Vector3[]) => new CatmullRomCurve3(puntos, false, 'centripetal')
+  const cajas = [nombre, textos, tituloProyectos]
+
+  /** Hebra corta: se abre y cae, sin salir de la portada. */
+  function enPortada(inicio: Vector3, salida: Vector3) {
+    for (let intento = 0; ; intento++) {
+      const encoge = 1 - intento * 0.03
+      const g = azar() * Math.PI * 2
+      const r = Math.sqrt(azar()) * encoge
+      const lado = new Vector3(Math.cos(g) * r * 1.15 + 0.12, Math.sin(g) * r * 0.35, Math.sin(g) * r * 0.75)
+      const l = (1.3 + azar() * 2.9) * encoge
+      const punto = (avance: number, abre: number, cae: number) =>
         inicio
           .clone()
           .addScaledVector(salida, l * avance)
           .addScaledVector(lado, l * abre)
           .add(new Vector3(0, -cae * l, 0))
+      const curva = new CubicBezierCurve3(
+        inicio,
+        punto(0.32, 0.04, 0),
+        punto(0.5, 0.4, 0.05),
+        punto(0.5, 0.75, 0.45 + azar() * 0.25),
+      )
+      if (intento > 25 || !tapa(curva.getPoints(24), cajas)) return curva
+    }
+  }
+
+  /** Hebra larga: se une al cauce y lo sigue hasta `hasta`; luego, su propio final. */
+  function porElCauce(inicio: Vector3, salida: Vector3, hasta: number, final: (p: Vector3, tangente: Vector3) => Vector3[], calma = 0) {
+    const angulo = azar() * Math.PI * 2
+    const radio = 0.1 + Math.sqrt(azar()) * 0.42
+    const puntos = [inicio, inicio.clone().addScaledVector(salida, 0.45)]
+    const pasos = Math.max(3, Math.round(hasta * 22))
+    for (let i = 1; i <= pasos; i++) {
+      const t = (i / pasos) * hasta
+      puntos.push(seguir(t, angulo, radio * (1 - calma * t * 0.5)))
+    }
+    const ultimo = puntos[puntos.length - 1]
+    return suave([...puntos, ...final(ultimo, cauce.getTangent(hasta))])
+  }
+
+  /** Se suelta del haz y termina a un lado. */
+  function suelta(inicio: Vector3, salida: Vector3) {
+    for (let intento = 0; ; intento++) {
+      const curva = porElCauce(inicio, salida, 0.4 + azar() * 0.42, (p, tangente) => {
+        const l = 0.8 + azar() * 1.7
+        const lado = new Vector3(-tangente.y, tangente.x, 0).multiplyScalar(azar() < 0.5 ? -1 : 1)
+        lado.z = azar() - 0.4
+        return [0.33, 0.66, 1].map((k) =>
+          p.clone().addScaledVector(tangente, l * k).addScaledVector(lado, l * k * k * 0.75),
+        )
+      })
+      if (intento > 12 || !tapa(curva.getPoints(160), [tituloProyectos, tituloContacto])) return curva
+    }
+  }
+
+  /** La hebra que se enciende junto al título de Proyectos. */
+  function alTituloProyectos(inicio: Vector3, salida: Vector3) {
+    const fin = en(tituloProyectos.der + 0.3 * u, medioTitulo)
+    // Se separa del haz un poco antes de la altura del título.
+    let t = 0
+    while (t < 1 && cauce.getPoint(t).y > fin.y + 1.3) t += 0.01
+    return porElCauce(inicio, salida, t, (p, tangente) => {
+      const giroFinal = new CubicBezierCurve3(
+        p,
+        p.clone().addScaledVector(tangente, 0.9),
+        new Vector3(mezclar(fin.x, p.x, 0.65), fin.y, 0),
+        fin,
+      )
+      return giroFinal.getPoints(8).slice(1)
+    })
+  }
+
+  /** Las últimas giran en paralelo bajo Contacto y acaban en diagonal, en orden. */
+  function enContacto(inicio: Vector3, salida: Vector3, k: number) {
+    const parte = k / (HEBRAS_EN_CONTACTO - 1)
+    const radio = radioVuelta + parte * anchoVuelta
+    const fin = mezclar(en(margen, 0).x, centro.x, parte * 0.8)
+    return porElCauce(
+      inicio,
+      salida,
+      1,
+      () => {
+        // Arcos concéntricos, como los carriles de una pista: ninguna hebra se cruza.
+        const arco = (grados: number, sube = 0) => {
+          const g = (grados * Math.PI) / 180
+          return new Vector3(
+            centro.x + Math.cos(g) * radio,
+            centro.y + sube + Math.sin(g) * radio,
+            0,
+          )
+        }
+        const curva = [
+          ...[55, 37, 18, 0].map((g) => arco(g, 0.4)),
+          ...[0, -22, -45, -68, -90].map((g) => arco(g)),
+        ]
+        const recta = [0.33, 0.66, 1].map(
+          (a) => new Vector3(mezclar(centro.x, fin, a), centro.y - radio, 0),
+        )
+        return [...curva, ...recta]
+      },
+      1,
+    )
+  }
+
+  const hebras: Hebra[] = []
+  let contacto = 0
+
+  COLORES.forEach((color, i) => {
+    const angulo = (i / COLORES.length) * Math.PI * 2
+    const fuera = new Vector3(Math.cos(angulo), 0, Math.sin(angulo))
+    const largo = 0.55 + azar() * 0.75
+    const punto = (avance: number, abre: number) =>
+      fuera
+        .clone()
+        .multiplyScalar(RADIO_FUNDA - RADIO_TUBO - 0.03 + abre)
+        .setY(avance)
+        .applyQuaternion(giro)
+        .add(boca)
+    const curva = new CubicBezierCurve3(
+      punto(-0.4, 0),
+      punto(largo * 0.35, 0),
+      punto(largo * 0.7, largo * 0.1),
+      punto(largo, largo * 0.28),
+    )
+    tubos.push({ curva, radio: RADIO_TUBO, color })
+
+    const salida = curva.getTangent(1)
+    for (let j = 0; j < HEBRAS_POR_TUBO; j++) {
+      const g = azar() * Math.PI * 2
+      const inicio = curva
+        .getPoint(0.96)
+        .add(new Vector3(Math.cos(g), 0, Math.sin(g)).multiplyScalar(RADIO_TUBO * 0.6 * azar()))
+      const esTitulo = i === 5 && j === 6
+      const esContacto = !esTitulo && j > 6 && contacto < HEBRAS_EN_CONTACTO
+      const camino =
+        j < 6
+          ? enPortada(inicio, salida)
+          : esTitulo
+            ? alTituloProyectos(inicio, salida)
+            : esContacto
+              ? enContacto(inicio, salida, contacto++)
+              : suelta(inicio, salida)
+      camino.arcLengthDivisions = 400
       hebras.push({
-        curva: new CubicBezierCurve3(
-          inicio,
-          en(0.34, 0.02, 0),
-          en(0.68, 0.2, 0),
-          en(0.9, 0.55, 0.04 + azar() * 0.22),
-        ),
+        puntos: camino.getSpacedPoints(PUNTOS - 1),
+        largo: camino.getLength(),
         color,
-        radio: 0.011 + azar() * 0.007,
+        radio: esTitulo ? 0.026 : esContacto ? 0.014 : 0.011 + azar() * 0.007,
         fase: azar(),
-        periodo: 3.5 + azar() * 4.5,
+        separacion: 4.5 + azar() * 5,
+        destino: esTitulo || esContacto,
       })
     }
   })

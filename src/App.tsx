@@ -21,7 +21,7 @@ function App() {
   }
 
   return (
-    <div className="portada">
+    <div className="pagina">
       <Fibra />
       <header className="barra">
         <div role="group" aria-label={textos.selector} className="idiomas">
@@ -40,10 +40,26 @@ function App() {
         </div>
         <a href="https://github.com/Deras879">GitHub</a>
       </header>
-      <main className="presentacion">
-        <h1>Deryam Cárdenas</h1>
-        <p className="especialidad">{textos.especialidad}</p>
-        <p className="detalle">{textos.detalle}</p>
+      {/* data-fibra: la escena traza las hebras a partir de estos elementos. */}
+      <main>
+        <section className="portada" data-fibra="portada">
+          <h1 data-fibra="nombre">Deryam Cárdenas</h1>
+          <div className="textos" data-fibra="textos">
+            <p className="especialidad">{textos.especialidad}</p>
+            <p className="detalle">{textos.detalle}</p>
+          </div>
+        </section>
+        {/* Provisionales: su contenido llega en otros issues. */}
+        <section className="proyectos" data-fibra="proyectos" aria-labelledby="proyectos">
+          <h2 id="proyectos" data-fibra="tituloProyectos">
+            {textos.proyectos}
+          </h2>
+        </section>
+        <section className="contacto" aria-labelledby="contacto">
+          <h2 id="contacto" data-fibra="tituloContacto">
+            {textos.contacto}
+          </h2>
+        </section>
       </main>
     </div>
   )

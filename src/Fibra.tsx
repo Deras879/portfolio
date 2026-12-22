@@ -18,7 +18,7 @@ function Fibra() {
       .then(({ montarEscena }) => {
         if (desmontado) return
         destino.append(lienzo)
-        detener = montarEscena(lienzo, gl)
+        detener = montarEscena(lienzo, gl, destino.parentElement!)
       })
       .catch((error: unknown) => {
         lienzo.remove()

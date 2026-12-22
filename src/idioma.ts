@@ -6,11 +6,15 @@ export const TEXTOS = {
   es: {
     especialidad: 'Desarrollador Full Stack · IA aplicada',
     detalle: 'Agentes de voz, asistentes con IA y automatización con n8n',
+    proyectos: 'Proyectos',
+    contacto: 'Contacto',
     selector: 'Idioma',
   },
   en: {
     especialidad: 'Full Stack Developer · Applied AI',
     detalle: 'Voice agents, AI assistants & n8n automation',
+    proyectos: 'Projects',
+    contacto: 'Contact',
     selector: 'Language',
   },
 } as const
