@@ -33,7 +33,7 @@ const ALFOMBRA = '#8d7b6a'
 
 /** `centro` y `parado`: qué se mira y dónde espera el técnico. En vertical cabe menos y todo se junta. */
 const PUESTOS = [
-  { centro: 4.9, parado: 8.7, cerca: 5.3, paradoCerca: 7.5 },
+  { centro: 4.9, parado: 8.7, cerca: 4.3, paradoCerca: 6.4 },
   { centro: 13.5, parado: 11.2, cerca: 13.7, paradoCerca: 11.6 },
   { centro: 22.6, parado: 20.1, cerca: 22.6, paradoCerca: 20.4 },
 ]

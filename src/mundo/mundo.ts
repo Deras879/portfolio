@@ -50,8 +50,9 @@ import { crearTorreVigia } from './zonas/torre.ts'
 const VELOCIDAD = 8.5
 const TRAMOS_CABLE = 800
 const LADOS_CABLE = 7
-/** Dentro del 602: milisegundos entre un paso de rueda y el siguiente, y píxeles de un deslizamiento. */
+/** Dentro del 602: milisegundos entre pasos de rueda y entre eventos de un mismo gesto, y píxeles de un deslizamiento. */
 const PAUSA_RUEDA = 700
+const INERCIA = 150
 const DESLIZAR = 40
 const A_LA_VENTANA: Plano = { ...VENTANA, ancho: 2.6, alto: 2.6 }
 
@@ -256,10 +257,14 @@ export async function montarMundo(o: Opciones): Promise<Mundo | null> {
   }
 
   // Dentro del 602 la página no se mueve: la rueda y el dedo pasan de una habitación a otra.
+  let ultimoPaso = 0
   let ultimaRueda = 0
   const alRodar = (e: WheelEvent) => {
-    if (!enVisita() || Math.abs(e.deltaY) < 8 || e.timeStamp - ultimaRueda < PAUSA_RUEDA) return
+    // La cola de un gesto en el panel táctil puede durar más que la pausa: sigue siendo el mismo gesto.
+    const seguido = e.timeStamp - ultimaRueda < INERCIA
     ultimaRueda = e.timeStamp
+    if (!enVisita() || e.ctrlKey || seguido || Math.abs(e.deltaY) < 8 || e.timeStamp - ultimoPaso < PAUSA_RUEDA) return
+    ultimoPaso = e.timeStamp
     torre.irA(torre.visita.sala + Math.sign(e.deltaY))
   }
   let dedo: { x: number; y: number } | null = null
@@ -381,7 +386,7 @@ export async function montarMundo(o: Opciones): Promise<Mundo | null> {
       y: pos.y + u * 0.4,
       z: pos.z + (PORTAL.z - pos.z) * u,
       giro: portal.vuelve ? 0.2 : Math.PI * 0.85,
-      ritmo: 0.9,
+      ritmo: quieto ? 0 : 0.9,
     }
   }
 
