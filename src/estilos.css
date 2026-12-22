@@ -186,6 +186,7 @@ h1 {
 
 .detalle {
   max-width: 34ch;
+  text-wrap: balance;
   margin-top: var(--e-1);
 }
 

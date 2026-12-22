@@ -27,7 +27,7 @@ test('sin WebGL se ven el nombre, la especialidad y el enlace a GitHub', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Deryam Cárdenas' })).toBeDefined()
   expect(screen.getByText(ES)).toBeDefined()
   expect(
-    screen.getByText('Agentes de voz, asistentes con IA y automatización con n8n'),
+    screen.getByText('Aplicaciones web, integración de IA y automatización con n8n'),
   ).toBeDefined()
   expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
     'https://github.com/Deras879',
@@ -59,7 +59,7 @@ test('el selector cambia el idioma y marca el activo', () => {
   fireEvent.click(en)
 
   expect(screen.getByText(EN)).toBeDefined()
-  expect(screen.getByText('Voice agents, AI assistants & n8n automation')).toBeDefined()
+  expect(screen.getByText('Web apps, AI integration & n8n automation')).toBeDefined()
   expect(screen.queryByText(ES)).toBeNull()
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
     'Projects',
