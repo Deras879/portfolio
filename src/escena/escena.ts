@@ -15,6 +15,7 @@ import {
   Scene,
   ShaderMaterial,
   TubeGeometry,
+  Vector2,
   Vector3,
   WebGLRenderer,
   type BufferGeometry,
@@ -107,6 +108,7 @@ function medir(pagina: HTMLElement): Plano {
     tituloProyectos: caja('tituloProyectos'),
     contacto: caja('contacto'),
     carriles: cajas('carril'),
+    origen: caja('origen'),
     destinos: cajas('destino'),
     obstaculos: cajas('obstaculo'),
   }
@@ -133,6 +135,8 @@ export function montarEscena(
     uParalaje: { value: 1 },
     uMedioAlto: { value: 1 },
     uOrigen: { value: 0 },
+    uLlegada: { value: 0 },
+    uFunda: { value: new Vector2(1e6, 1e6) },
     uLaser: { value: rgb(LASER) },
     uVidrio: { value: rgb(VIDRIO) },
   }
@@ -193,13 +197,17 @@ export function montarEscena(
     huella = nueva
     vaciar()
 
-    const { tubos, hebras, puntos } = crearCable(plano)
+    const { tubos, hebras, puntos, funda } = crearCable(plano)
+    if (funda) uniforms.uFunda.value.set(funda.arriba, funda.abajo)
     for (const { curva, radio, color } of tubos) {
       const lados = radio > 0.2 ? 48 : 20
       pieza(new TubeGeometry(curva, 48, radio, lados), plastico(color))
-      const tapa = pieza(new CircleGeometry(radio, lados), plastico(color, 0.62))
-      tapa.position.copy(curva.getPoint(1))
-      tapa.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), curva.getTangent(1))
+      for (const extremo of [0, 1]) {
+        const tapa = pieza(new CircleGeometry(radio, lados), plastico(color, 0.62))
+        tapa.position.copy(curva.getPoint(extremo))
+        const haciaFuera = curva.getTangent(extremo).multiplyScalar(extremo * 2 - 1)
+        tapa.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), haciaFuera)
+      }
     }
 
     // Sin escritura de profundidad: se pintan de la más lejana a la más cercana.
@@ -241,7 +249,11 @@ export function montarEscena(
    * navegador desplaza la página antes de que este código se entere.
    */
   function pintar() {
-    const altura = -pagina.getBoundingClientRect().top
+    const { top, bottom } = pagina.getBoundingClientRect()
+    const altura = -top
+    // Las luces de más abajo no suben lo bastante para encenderse solas.
+    const resta = (bottom - innerHeight) / innerHeight
+    uniforms.uLlegada.value = Math.min(1, Math.max(0, 1 - resta / 0.3))
     camara.position.y = -(altura + lienzo.clientHeight / 2) / plano.unidad
     renderer.render(escena, camara)
   }

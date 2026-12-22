@@ -19,7 +19,7 @@
   --texto-menor: clamp(1.75rem, 1.4rem + 1.2vw, 3rem);
   --texto-proyecto: clamp(2.5rem, 1.6rem + 3.6vw, 6.5rem);
   --texto-etapa: clamp(1.9rem, 1rem + 3.2vw, 5.5rem);
-  --texto-correo: clamp(2rem, 1rem + 4.6vw, 8rem);
+  --texto-correo: clamp(2rem, 0.85rem + 5.6vw, 9rem);
   --texto-destacado: clamp(3.25rem, 1.6rem + 7vw, 11rem);
   --texto-seccion: clamp(3.5rem, min(10vw, 18vh), 15rem);
   --texto-titular: clamp(5.25rem, min(15.5vw, 27vh), 25rem);
@@ -432,6 +432,13 @@ h4 {
 .contacto > .carril {
   bottom: auto;
   height: var(--unidad);
+}
+
+/* Con sitio, el haz llega centrado sobre las columnas en las que se ordena. */
+@media (min-width: 48.01rem) {
+  .contacto > .carril {
+    width: calc(12vw + var(--unidad) * 2.6);
+  }
 }
 
 .cierre {

@@ -11,6 +11,8 @@ uniform float uPixel;    // tamaño de un píxel a distancia 1
 uniform sampler2D uCaminos;   // una fila por hebra: posición y distancia recorrida
 uniform float uParalaje;      // 0 con "reducir movimiento": todo se desplaza con la página
 uniform float uMedioAlto;     // media ventana, en unidades 3D
+uniform vec2 uFunda;          // alturas entre las que las hebras van dentro del cable
+uniform float uLlegada;       // 1 al llegar al final de la página
 uniform float uOrigen;        // altura desde la que baja la última oleada
 
 attribute vec3 aColor;
@@ -29,17 +31,22 @@ vec3 aCamara(vec3 p) {
   return v;
 }
 
-vec3 empuje(vec3 v, float s) {
+// Dentro del cable cerrado las hebras no se mueven: atravesarían la funda.
+float libre(float y) {
+  return max(smoothstep(uFunda.x, uFunda.x + 0.5, y), 1.0 - smoothstep(uFunda.y - 0.5, uFunda.y, y));
+}
+
+vec3 empuje(vec3 v, vec4 c) {
   vec3 delta = v - uPuntero * dot(v, uPuntero);
   float d = length(delta) + 1e-4;
-  return delta / d * exp(-d * d / 0.8) * 0.42 * uFuerza * smoothstep(0.2, 1.4, s);
+  return delta / d * exp(-d * d / 0.8) * 0.42 * uFuerza * smoothstep(0.2, 1.4, c.w) * libre(c.y);
 }
 
 // Punto de la hebra con el vaivén y sin el empuje.
 vec3 reposo(vec4 c) {
   float f = aDatos.y * 6.283;
   vec3 vaiven = vec3(sin(uTiempo * 0.55 + f), 0.0, cos(uTiempo * 0.43 + f));
-  return aCamara(c.xyz + vaiven * 0.045 * smoothstep(0.3, 2.5, c.w) * (1.0 - 0.8 * aDatos.w));
+  return aCamara(c.xyz + vaiven * 0.045 * smoothstep(0.3, 2.5, c.w) * (1.0 - 0.8 * aDatos.w) * libre(c.y));
 }
 
 // Distancia por detrás de la cabeza del pulso: los pulsos bajan en fila por la hebra.
@@ -71,7 +78,7 @@ void main() {
   float recorrido = cb.w;
   float resta = camino(ULTIMO).w - recorrido;
   vec3 a = reposo(ca), b = reposo(cb), c = reposo(cc);
-  vec3 ea = empuje(a, ca.w), eb = empuje(b, cb.w), ec = empuje(c, cc.w);
+  vec3 ea = empuje(a, ca), eb = empuje(b, cb), ec = empuje(c, cc);
   vec3 v = b + eb;
   vec3 tangente = (c + ec) - (a + ea);
 
@@ -172,7 +179,7 @@ float llegada(float d) {
 void main() {
   vec4 c = camino(ULTIMO);
   vec3 v = reposo(c);
-  v += empuje(v, c.w);
+  v += empuje(v, c);
   float radio = max(aDatos.x * (1.25 + 0.55 * aDatos.w), uPixel * -v.z * (0.9 + 0.6 * aDatos.w));
   float coc = desenfoque(v.z) * 1.5;
   float ancho = radio * 9.0 + coc;
@@ -182,7 +189,7 @@ void main() {
   gl_Position = projectionMatrix * vec4(v, 1.0);
   // Las que llegan a un título se encienden al entrar en pantalla y ya no se apagan.
   float enPantalla = -v.y / (uMedioAlto * -v.z / uFoco);
-  float destino = aDatos.w * mix(1.0, smoothstep(0.85, 0.35, enPantalla), uParalaje);
+  float destino = aDatos.w * mix(1.0, max(uLlegada, 1.0 - smoothstep(0.35, 0.85, enPantalla)), uParalaje);
   vLuz = max(destino, max(llegada(trasPulso(c.w)), llegada(trasOleada(c.y))));
 }
 `

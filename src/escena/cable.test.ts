@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { crearCable, DISTANCIA, type Caja, type Plano } from './cable.ts'
+import { crearCable, DISTANCIA, RADIO_FUNDA, type Caja, type Plano } from './cable.ts'
 
 const caja = (izq: number, arriba: number, ancho: number, alto: number): Caja => ({
   izq,
@@ -38,15 +38,18 @@ function pagina(ancho: number, alto: number): Plano {
     tituloProyectos: caja(margen, alto + 176, movil ? 200 : 460, 100),
     contacto: caja(margen, fin, movil ? 270 : 760, 420),
     carriles: [...grupos.map((g) => g.carril), caja(ancho - franja, fin, franja, unidad)],
+    origen: grupos[3].carril,
     destinos: grupos.flatMap((g) => g.titulos),
     obstaculos: grupos.flatMap((g) => g.texto),
   }
 }
 
-test.each([
+const PANTALLAS = [
   [375, 812],
   [1280, 800],
-])('a %i px cada título recibe su hebra y ninguna tapa un texto', (ancho, alto) => {
+]
+
+test.each(PANTALLAS)('a %i px cada título recibe su hebra y ninguna tapa un texto', (ancho, alto) => {
   const plano = pagina(ancho, alto)
   const { hebras, puntos } = crearCable(plano)
   const { unidad: u } = plano
@@ -72,4 +75,17 @@ test.each([
     .flatMap((h) => h.puntos.map(enPagina))
     .filter(({ x, y }) => textos.some((c) => x > c.izq && x < c.der && y > c.arriba && y < c.abajo))
   expect(tapados).toEqual([])
+})
+
+test.each(PANTALLAS)('a %i px las hebras llegan a la última etapa por dentro de la funda', (ancho, alto) => {
+  const { tubos, hebras } = crearCable(pagina(ancho, alto))
+  const fundas = tubos.filter((t) => t.radio === RADIO_FUNDA)
+  expect(fundas).toHaveLength(2)
+
+  const eje = fundas[1].curva.getPoints(200)
+  const [arriba, abajo] = [eje[0].y - 0.4, eje[200].y + 0.4]
+  const dentro = hebras.flatMap((h) => h.puntos.filter((p) => p.y < arriba && p.y > abajo))
+  expect(dentro.length).toBeGreaterThan(40)
+  const fuera = dentro.filter((p) => Math.min(...eje.map((e) => e.distanceTo(p))) > RADIO_FUNDA)
+  expect(fuera).toEqual([])
 })

@@ -48,7 +48,9 @@ export interface Plano {
   contacto: Caja
   /** Franjas libres por las que baja el haz, de arriba abajo. */
   carriles: Caja[]
-  /** Nombres de proyecto: a cada uno le llega una hebra. */
+  /** El carril al que las hebras llegan otra vez dentro del cable. */
+  origen?: Caja
+  /** Títulos, proyectos y etapas: a cada uno le llega una hebra. */
   destinos: Caja[]
   /** Textos e imágenes que las hebras sueltas deben esquivar. */
   obstaculos: Caja[]
@@ -87,6 +89,8 @@ function crearAzar(semilla: number) {
 const mezclar = (a: number, b: number, t: number) => a + (b - a) * t
 
 export interface Cable {
+  /** Alturas entre las que las hebras van dentro del cable, de arriba abajo. */
+  funda?: { arriba: number; abajo: number }
   tubos: Tubo[]
   hebras: Hebra[]
   /** Puntos de cada hebra, repartidos a distancias iguales. */
@@ -95,8 +99,10 @@ export interface Cable {
 
 export function crearCable(plano: Plano): Cable {
   const { ancho, unidad: u, margen, portada, nombre, textos } = plano
-  const { tituloProyectos, contacto: cierre, carriles, destinos, obstaculos } = plano
+  const { tituloProyectos, contacto: cierre, carriles, origen, destinos, obstaculos } = plano
   let azar = crearAzar(598)
+  /** Tubo del que salen las hebras que se están trazando. */
+  let tuboActual = 0
   /** De píxeles de página a coordenadas 3D. */
   const en = (x: number, y: number, z = 0) => new Vector3((x - ancho / 2) / u, -y / u, z)
 
@@ -145,6 +151,8 @@ export function crearCable(plano: Plano): Cable {
     .filter((p, i) => i === 0 || p.y < inicioCauce.y - 0.6)
     .map((p) => ({ p, ancho: 1 }))
 
+  // Alturas entre las que las hebras vuelven a la funda amarilla.
+  let alturas: number[] | undefined
   carriles.forEach((c, i) => {
     const arriba = en((c.izq + c.der) / 2, c.arriba)
     const abajo = en((c.izq + c.der) / 2, c.abajo)
@@ -160,6 +168,7 @@ export function crearCable(plano: Plano): Cable {
         arriba.clone().setY(arriba.y + caida),
         arriba,
       )
+      if (origen && c.arriba === origen.arriba) alturas = [cruce.getPoint(0.3).y, cruce.getPoint(0.86).y]
       for (const t of [0.2, 0.35, 0.5, 0.65, 0.8])
         tramos.push({ p: cruce.getPoint(t), ancho: mezclar(antes.ancho, cabe, t) })
     }
@@ -205,8 +214,46 @@ export function crearCable(plano: Plano): Cable {
     return mezclar(a.ancho, b.ancho, (a.p.y - y) / (a.p.y - b.p.y))
   }
 
+  // El cable otra vez cerrado: la funda y, por sus dos bocas, los doce tubos.
+  const asoma = 0.95
+  const [s0, s1] = alturas
+    ? alturas.map((y) => (centros.findIndex((p) => p.y <= y) / pasosCauce) * largoCauce)
+    : [Infinity, Infinity]
+  /** Eje de un tubo a `s` del inicio del cauce: junto a los demás en la funda, abierto fuera. */
+  function enTubo(s: number, tubo: number) {
+    const fuera = Math.max(0, s0 - s, s - s1)
+    const g = (tubo / COLORES.length) * Math.PI * 2
+    const r = RADIO_FUNDA - RADIO_TUBO - 0.03 + Math.min(1, fuera / asoma) ** 2 * 0.12
+    const tangente = tangenteEn(s)
+    return enCauce(s)
+      .add(new Vector3(-tangente.y, tangente.x, 0).normalize().multiplyScalar(Math.cos(g) * r))
+      .setZ(Math.sin(g) * r)
+  }
+  let funda: Cable['funda']
+  if (alturas) {
+    const curva = (desde: number, hasta: number, punto: (s: number) => Vector3) =>
+      new CatmullRomCurve3(
+        Array.from({ length: 25 }, (_, i) => punto(mezclar(desde, hasta, i / 24))),
+        false,
+        'centripetal',
+      )
+    tubos.push({ curva: curva(s0, s1, enCauce), radio: RADIO_FUNDA, color: 0xffcc00 })
+    COLORES.forEach((color, i) => {
+      // Cortados a mano: cada uno asoma lo suyo.
+      const corte = (k: number) => asoma * (0.6 + 0.4 * Math.abs(Math.sin(i * 2.4 + k)))
+      tubos.push({
+        curva: curva(s0 - corte(0), s1 + corte(1), (s) => enTubo(s, i)),
+        radio: RADIO_TUBO,
+        color,
+      })
+    })
+    funda = { arriba: enCauce(s0 - asoma).y, abajo: enCauce(s1 + asoma).y }
+  }
+
   /** Punto del cauce, a `s` de su inicio, para una hebra que gira despacio alrededor del centro. */
-  function seguir(s: number, angulo: number, radio: number) {
+  function seguir(s: number, angulo: number, radio: number, tubo: number) {
+    const fuera = Math.max(0, s0 - s, s - s1)
+    if (fuera < asoma) return enTubo(s, tubo)
     const centro = enCauce(s)
     const tangente = tangenteEn(s)
     const a = angulo + s * 0.32
@@ -238,6 +285,8 @@ export function crearCable(plano: Plano): Cable {
   const suave = (puntos: Vector3[]) => new CatmullRomCurve3(puntos, false, 'centripetal')
   const cajas = [nombre, textos, tituloProyectos]
   const todo = [...cajas, cierre, ...destinos, ...obstaculos]
+  // Ninguna hebra suelta sale del cable cerrado ni pasa por delante.
+  if (funda) todo.push({ izq: 0, der: ancho, arriba: -funda.arriba * u, abajo: -funda.abajo * u })
 
   /** Hebra corta: se abre y cae, sin salir de la portada. */
   function enPortada(inicio: Vector3, salida: Vector3) {
@@ -275,10 +324,16 @@ export function crearCable(plano: Plano): Cable {
     const radio = 0.1 + Math.sqrt(azar()) * 0.42
     const puntos = [inicio, inicio.clone().addScaledVector(salida, 0.45)]
     const pasos = Math.max(3, Math.round(hasta / 0.9))
-    for (let i = 1; i <= pasos; i++) {
-      const s = (i / pasos) * hasta
-      puntos.push(seguir(s, angulo, radio * (1 - (calma * s * 0.5) / largoCauce)))
+    const paradas = Array.from({ length: pasos }, (_, i) => ((i + 1) / pasos) * hasta)
+      // Cerca del cable manda el tubo: entra y sale por su eje.
+      .filter((s) => s < s0 - asoma - 0.6 || s > s1 + asoma + 0.6)
+    if (hasta > s1) {
+      const n = Math.ceil((s1 - s0 + 2 * asoma) / 0.3)
+      for (let i = 0; i <= n; i++) paradas.push(mezclar(s0 - asoma + 0.01, s1 + asoma - 0.01, i / n))
+      paradas.sort((a, b) => a - b)
     }
+    for (const s of paradas)
+      puntos.push(seguir(s, angulo, radio * (1 - (calma * s * 0.5) / largoCauce), tuboActual))
     const ultimo = puntos[puntos.length - 1]
     return suave([...puntos, ...final(ultimo, tangenteEn(hasta))])
   }
@@ -358,10 +413,11 @@ export function crearCable(plano: Plano): Cable {
         // Arcos concéntricos, como los carriles de una pista: ninguna hebra se cruza.
         const x = centro.x + radioX
         const baja = p.y - centro.y
-        const columna = [
-          new Vector3(mezclar(p.x, x, 0.5), p.y - Math.min(0.9, baja * 0.3), p.z / 2),
-          ...[0.55, 0.7, 0.85].map((a) => new Vector3(x, p.y - baja * a, 0)),
-        ]
+        const columna = [0.14, 0.28, 0.42, 0.56, 0.7, 0.85].map((a) => {
+          const t = Math.min(1, a / 0.7)
+          const abre = t * t * (3 - 2 * t)
+          return new Vector3(mezclar(p.x, x, abre), p.y - baja * a, p.z * (1 - abre))
+        })
         const curva = [0, 22, 45, 68, 90].map((grados) => {
           const g = (grados * Math.PI) / 180
           return new Vector3(
@@ -387,6 +443,7 @@ export function crearCable(plano: Plano): Cable {
 
   COLORES.forEach((color, i) => {
     azar = crearAzar(598 + i * 100)
+    tuboActual = i
     const angulo = (i / COLORES.length) * Math.PI * 2
     const fuera = new Vector3(Math.cos(angulo), 0, Math.sin(angulo))
     const largo = 0.55 + azar() * 0.75
@@ -447,5 +504,5 @@ export function crearCable(plano: Plano): Cable {
     largo: camino.getLength(),
   }))
 
-  return { tubos, hebras, puntos }
+  return { tubos, hebras, puntos, funda }
 }
