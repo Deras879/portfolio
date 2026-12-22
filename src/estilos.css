@@ -1,0 +1,166 @@
+@import '@fontsource-variable/anybody/wdth.css';
+
+:root {
+  /* Color: fondo aguamarina de los latiguillos multimodo y tinta casi negra.
+     El láser y los colores del cable viven en la escena (src/escena/). */
+  --fondo: #bfddd5;
+  --tinta: #0c2b2c;
+  --velo: rgb(191 221 213 / 78%);
+  --velo-titular: rgb(191 221 213 / 45%);
+
+  /* Letra: una familia, dos anchos. */
+  --letra: 'Anybody Variable', 'Arial Narrow', sans-serif;
+  --ancho-titular: 62%;
+  --ancho-texto: 100%;
+  --texto-s: 1rem;
+  --texto-m: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem);
+  --texto-l: clamp(1.25rem, 1rem + 1.1vw, 2rem);
+  --texto-titular: clamp(5.25rem, min(15.5vw, 27vh), 17rem);
+
+  /* Espaciado */
+  --e-1: 0.5rem;
+  --e-2: 1rem;
+  --e-3: 1.5rem;
+  --e-4: 2.5rem;
+  --margen: clamp(1.25rem, 4vw, 4rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 450 var(--texto-m) / 1.4 var(--letra);
+  font-stretch: var(--ancho-texto);
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+.portada {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: var(--e-2) var(--margen) var(--margen);
+  overflow: hidden;
+  /* El dedo arrastra las hebras en horizontal sin bloquear el desplazamiento vertical. */
+  touch-action: pan-y pinch-zoom;
+}
+
+.fibra,
+.fibra canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.barra,
+.presentacion {
+  position: relative;
+}
+
+.barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--texto-s);
+  font-weight: 600;
+}
+
+.barra button {
+  background: none;
+}
+
+.idiomas {
+  display: flex;
+  gap: var(--e-1);
+  margin-left: calc(var(--e-1) * -1);
+}
+
+.barra button,
+.barra a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--e-1);
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-stretch: inherit;
+  text-decoration: underline transparent 2px;
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+
+.barra button[aria-pressed='true'],
+.barra a,
+.barra button:hover {
+  text-decoration-color: currentColor;
+}
+
+.barra a:hover {
+  text-decoration-thickness: 4px;
+}
+
+.presentacion {
+  margin-top: var(--e-2);
+}
+
+/* Velo: las hebras se atenúan justo detrás del texto, mida lo que mida. */
+.idiomas,
+.barra a,
+.especialidad,
+.detalle {
+  width: fit-content;
+  border-radius: 1rem;
+  background: var(--velo);
+  box-shadow: 0 0 1.25rem 0.75rem var(--velo);
+}
+
+h1 {
+  /* Una palabra por línea, sin partir nunca el apellido. */
+  width: min-content;
+  margin-left: -0.03em;
+  font-size: var(--texto-titular);
+  font-stretch: var(--ancho-titular);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  border-radius: 1rem;
+  background: var(--velo-titular);
+  box-shadow: 0 0 2rem 1rem var(--velo-titular);
+}
+
+.especialidad {
+  margin-top: var(--e-3);
+  font-size: var(--texto-l);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.detalle {
+  max-width: 34ch;
+  margin-top: var(--e-1);
+}
+
+@media (max-width: 30rem) {
+  .especialidad {
+    /* La línea se parte en el «·», no a mitad de una especialidad. */
+    max-width: 14.4em;
+  }
+}
