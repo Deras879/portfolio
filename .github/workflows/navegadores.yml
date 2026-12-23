@@ -1,0 +1,49 @@
+name: Navegadores
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Un push nuevo a un PR cancela lo que quedara del anterior; en main, cada commit se comprueba entero.
+  group: navegadores-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  humo:
+    name: ${{ matrix.navegador }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.navegador }}
+      - if: matrix.navegador != 'firefox'
+        run: npm run test:navegadores -- --project='${{ matrix.navegador }}-*'
+      # En Linux, Firefox solo tiene WebGL con ventana: va en una pantalla virtual y Mesa dibuja por software.
+      - if: matrix.navegador == 'firefox'
+        run: sudo apt-get install -y --no-install-recommends xvfb xauth libegl1 libgl1 libgl1-mesa-dri
+      - if: matrix.navegador == 'firefox'
+        run: xvfb-run -a -s '-screen 0 1920x1080x24' npm run test:navegadores -- --project='firefox-*'
+      - name: Guardar el informe
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-${{ matrix.navegador }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

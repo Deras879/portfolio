@@ -7,3 +7,5 @@ coverage/
 !.env.example
 .claude/worktrees/
 .claude/settings.local.json
+playwright-report/
+test-results/
