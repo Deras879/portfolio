@@ -11,6 +11,8 @@ export default defineConfig({
   // Sin tarjeta gráfica la escena se dibuja con el procesador, a pocos cuadros por segundo.
   // Son topes: cada prueba sigue en cuanto pasa lo que espera.
   timeout: 6 * 60_000,
+  // Menos que el tope del workflow, para que siempre dé tiempo a escribir y guardar el informe.
+  globalTimeout: CI ? 35 * 60_000 : 0,
   expect: { timeout: 60_000 },
   // De una en una: varias escenas a la vez se quitan el procesador unas a otras.
   workers: 1,
