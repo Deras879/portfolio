@@ -16,6 +16,7 @@ import {
 import { crearLetrero } from '../letreros.ts'
 import type { Obra } from '../obra.ts'
 import { C } from '../paleta.ts'
+import { BX } from '../plano.ts'
 import { crearAzar, lienzo2D, Taller } from '../taller.ts'
 
 /** El atardecer del llano, el nombre en grande y la calle de AVALUZ. */
@@ -63,13 +64,15 @@ export function crearCalle({ escena, materiales: { mate, plano }, luces }: Obra)
       for (const vx of [0.1, 1.35]) ventanas.caja(0.76, 0.76, 0.1, C.luz, vx, 1.45, 1.53, 0.03)
     })
   }
-  casa(14.6, 4.2, 2.6, '#f2a65a', C.rojo)
-  casa(20.4, 4.4, 3, C.crema, '#19776f')
-  casa(26, 3.6, 2.4, '#e87a5d', C.amarillo)
+  casa(13.4, 3.4, 2.3, '#f2c14e', '#19776f')
+  casa(18.3, 4.2, 2.7, '#e87a5d', C.crema)
+  casa(26.6, 4.2, 2.6, '#f2a65a', C.rojo)
+  casa(32.4, 4.4, 3, C.crema, '#19776f')
+  casa(38, 3.6, 2.4, '#e87a5d', C.amarillo)
   ventanas.malla(luces.crear(C.luz, 'avaluz', 1.6), escena)
 
   const pilotos = new Taller()
-  for (const x of [11.4, 23.4]) {
+  for (const x of [23.4, 35.4]) {
     calle
       .tubo(0.11, 0.14, 6.4, '#5a2b3c', x, 3.2, -1.9, 12)
       .caja(1.7, 0.16, 0.16, '#5a2b3c', x, 5.9, -1.9)
@@ -84,16 +87,23 @@ export function crearCalle({ escena, materiales: { mate, plano }, luces }: Obra)
     m.y -= caida
     calle.pieza(new TubeGeometry(new QuadraticBezierCurve3(i, m, f), 24, r, 6), color)
   }
-  for (const d of [-0.6, 0.6]) colgar([11.4 + d, 6, -1.9], [23.4 + d, 6, -1.9], 1.3, C.tinta)
-  colgar([11.4, 4.6, -1.7], [14.6, 3.6, -2.9], 0.5, C.amarillo, 0.05)
-  colgar([23.4, 4.6, -1.7], [20.6, 3.8, -2.9], 0.5, C.amarillo, 0.05)
-  colgar([23.4, 4.6, -1.7], [26, 3.4, -2.9], 0.4, C.amarillo, 0.05)
-  palma(calle, 9, 0, -9, 1.35, C.palma)
-  palma(calle, 31.8, 0, -10, 1.5, C.palma)
+  for (const d of [-0.6, 0.6]) colgar([23.4 + d, 6, -1.9], [35.4 + d, 6, -1.9], 1.3, C.tinta)
+  colgar([23.4, 4.6, -1.7], [26.6, 3.6, -2.9], 0.5, C.amarillo, 0.05)
+  colgar([35.4, 4.6, -1.7], [32.6, 3.8, -2.9], 0.5, C.amarillo, 0.05)
+  colgar([35.4, 4.6, -1.7], [38, 3.4, -2.9], 0.4, C.amarillo, 0.05)
+  palma(calle, 8.4, 0, -9, 1.35, C.palma)
+  palma(calle, 19.5, 0, -11, 1.6, C.palma)
+  palma(calle, 43.8, 0, -10, 1.5, C.palma)
   palma(calle, -19, 0, -8, 1.6, C.palma)
 
+  // A la entrada del pueblo.
+  for (const x of [7.6, 10.4]) calle.tubo(0.08, 0.08, 2.6, C.tinta, x, 1.3, -2.4, 10)
+  calle.caja(3.6, 1.05, 0.14, '#19776f', 9, 2.45, -2.35, 0.1)
+  const pueblo = crearLetrero('Restrepo', escena, 9, 2.5, -2.25, { alto: 0.62, color: C.crema })
+  pueblo.grupo.position.x -= pueblo.ancho / 2
+
   // La furgoneta de la fibra.
-  calle.dentro(17.6, 0, -3.1, () => {
+  calle.dentro(29.6, 0, -3.1, () => {
     calle
       .caja(4.4, 1.9, 1.9, C.crema, 0, 1.45, 0, 0.3)
       .caja(4.42, 0.4, 1.94, C.rojo, 0, 0.95, 0, 0.1)
@@ -105,11 +115,11 @@ export function crearCalle({ escena, materiales: { mate, plano }, luces }: Obra)
       }
     }
   }, { sx: 0.92, sy: 0.92, sz: 0.92 })
-  crearLetrero('AVALUZ', escena, 15.86, 1.62, -2.2, { alto: 0.5, color: C.tinta })
+  crearLetrero('AVALUZ', escena, 27.86, 1.62, -2.2, { alto: 0.5, color: C.tinta })
 
   // La boca de registro por la que se baja.
-  calle.pieza(new TorusGeometry(1, 0.13, 10, 40), C.amarillo, 30, 0.06, -1.6, { rx: Math.PI / 2 })
-  for (const x of [28.4, 31.6]) {
+  calle.pieza(new TorusGeometry(1, 0.13, 10, 40), C.amarillo, BX, 0.06, -1.6, { rx: Math.PI / 2 })
+  for (const x of [BX - 1.6, BX + 1.6]) {
     calle.pieza(new ConeGeometry(0.3, 0.85, 20), C.rojo, x, 0.45, -0.7).tubo(0.17, 0.2, 0.14, C.crema, x, 0.45, -0.7)
   }
   calle.malla(mate, escena)

@@ -5,8 +5,9 @@ import { crearAzar, Taller, type Materiales } from './taller.ts'
 
 /** Cajas sin fijar: x, z, tamaño, color, piso y altura sobre él. */
 const CAJAS: [number, number, number, string, number, number?][] = [
-  [10.6, -4.4, 0.8, C.amarillo, S1],
-  [22.6, -4.7, 0.7, C.crema, S1],
+  [13.2, -4.8, 0.8, C.amarillo, S1],
+  [30.4, -4.8, 0.7, C.crema, S1],
+  [7, -4.9, 0.6, C.rojo, S1],
   [2.9, -4.6, 0.95, C.ambar, S2],
   [3.9, -4.7, 0.75, C.crema, S2],
   [3.15, -4.6, 0.65, C.rojo, S2, 0.96],

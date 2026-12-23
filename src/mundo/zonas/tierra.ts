@@ -3,7 +3,7 @@ import { ROTULOS } from '../../paradas.ts'
 import { crearLetrero, letreroBilingue } from '../letreros.ts'
 import type { Obra, Zona } from '../obra.ts'
 import { C } from '../paleta.ts'
-import { CIMA, HUECOS, LX, S1, S2 } from '../plano.ts'
+import { BX, CIMA, HUECOS, LX, S1, S2 } from '../plano.ts'
 import { crearAzar, Taller } from '../taller.ts'
 
 const ESTRATOS = [-6, -13.5, -21]
@@ -31,19 +31,19 @@ export function crearTierra({ escena, materiales: { mate } }: Obra): Zona {
     }
   }
   corte.caja(400, 0.5, 30, C.pasto, 12, -0.24, -16, 0)
-  for (const [a, b] of [[-70, 28.9], [31.1, LX - 1.5], [LX + 1.5, 120]]) {
+  for (const [a, b] of [[-70, BX - 1.1], [BX + 1.1, LX - 1.5], [LX + 1.5, 120]]) {
     corte.caja(b - a, 0.42, 6.3, C.pasto, (a + b) / 2, -0.2, -3, 0)
   }
   // Fondos y suelos: cada piso, su color.
   const pared = (x0: number, x1: number, y0: number, y1: number, color: string) =>
     corte.pieza(new PlaneGeometry(x1 - x0, y1 - y0), color, (x0 + x1) / 2, (y0 + y1) / 2, -5.6)
-  pared(0, 32, -9, -2.2, C.front)
+  pared(0, BX + 2, -9, -2.2, C.front)
   pared(0, 32, -18, -11.2, C.back)
   pared(32, LX + 1.5, -18, -11.2, C.datos)
-  pared(28.9, 31.1, -2.2, 0, C.tinta)
+  pared(BX - 1.1, BX + 1.1, -2.2, 0, C.tinta)
   pared(0, 2.2, -11.2, -9, C.tinta)
   pared(LX - 1.5, LX + 1.5, -11.2, 0, C.tinta)
-  corte.caja(32, 0.3, 5.6, '#0f5f66', 16, S1 - 0.16, -2.95, 0)
+  corte.caja(BX + 2, 0.3, 5.6, '#0f5f66', (BX + 2) / 2, S1 - 0.16, -2.95, 0)
   corte.caja(32, 0.3, 5.6, '#8d3320', 16, S2 - 0.16, -2.95, 0)
   corte.caja(LX - 30.5, 0.3, 5.6, '#1a2f86', (LX + 33.5) / 2, S2 - 0.16, -2.95, 0)
   corte.caja(1.7, 0.05, 1.7, C.tinta, 1.1, S1, -1.6, 0)
@@ -68,7 +68,7 @@ export function crearTierra({ escena, materiales: { mate } }: Obra): Zona {
   // Cada piso lleva su nombre tallado en la tierra que tiene encima.
   const talla = { alto: 1.35, canto: C.tinta, capas: 6, fondo: 0.2, ancho: 'expanded' } as const
   const mayus = (t: string) => t.toUpperCase()
-  for (const x of [3.2, 17]) crearLetrero(mayus(ROTULOS.frontend.es), escena, x, -1.42, 0.12, { ...talla, color: '#2fc4b8' })
+  for (const x of [3.2, 16, 29]) crearLetrero(mayus(ROTULOS.frontend.es), escena, x, -1.42, 0.12, { ...talla, color: '#2fc4b8' })
   for (const x of [4.2, 19]) crearLetrero(mayus(ROTULOS.backend.es), escena, x, -10.42, 0.12, { ...talla, color: '#ff8148' })
   const datos = { es: mayus(ROTULOS.datos.es), en: mayus(ROTULOS.datos.en) }
   const idiomaDatos = letreroBilingue(datos, escena, 39.4, -10.42, 0.12, { ...talla, color: '#6f93ff' })
@@ -78,7 +78,7 @@ export function crearTierra({ escena, materiales: { mate } }: Obra): Zona {
     for (const s of [-0.42, 0.42]) hierros.tubo(0.06, 0.06, y1 - y0, C.crema, x + s, (y0 + y1) / 2, z, 8)
     for (let y = y0 + 0.3; y < y1; y += 0.46) hierros.tubo(0.045, 0.045, 0.84, C.crema, x, y, z, 8, { rz: Math.PI / 2 })
   }
-  escalera(30, S1, 0.7, -2.1)
+  escalera(BX, S1, 0.7, -2.1)
   escalera(1.1, S2, S1 + 0.5, -2.1)
   for (const z of [-0.5, -3.6]) {
     for (const x of [LX - 1.3, LX + 1.3]) hierros.tubo(0.09, 0.09, CIMA + 18.5, C.amarillo, x, (CIMA - 17.5) / 2, z, 8)

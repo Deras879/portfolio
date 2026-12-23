@@ -1,4 +1,4 @@
-import { CIMA, LX, S1, S2 } from './plano.ts'
+import { BX, CIMA, LX, S1, S2 } from './plano.ts'
 
 export interface Punto {
   x: number
@@ -7,8 +7,8 @@ export interface Punto {
 
 const VERTICES = [
   [-16.2, 0],
-  [30, 0],
-  [30, S1],
+  [BX, 0],
+  [BX, S1],
   [1.1, S1],
   [1.1, S2],
   [LX, S2],
@@ -91,6 +91,8 @@ export type ParadaId =
   | 'avaluz'
   | 'henry'
   | 'torre'
+  | 'torneo'
+  | 'inventario'
   | 'pomodoro'
   | 'gastos'
   | 'neurolead'
@@ -116,10 +118,12 @@ const abajo = { y: S2 + 2.2, alto: 7.6, alcance: 0.028 }
 
 export const ENCUADRES: readonly Encuadre[] = [
   { id: 'inicio', t: 0, x: -5.9, y: 3.2, ancho: 23.6, alto: 9, alcance: 0.09 },
-  { id: 'avaluz', t: cerca(21.2, 0), x: 18.9, y: 2.2, ancho: 7.6, alto: 9, alcance: 0.028 },
-  { id: 'henry', t: cerca(27.3, S1), x: 25.9, ancho: 6, ...arriba },
-  { id: 'torre', t: cerca(20.9, S1), x: 17.6, ancho: 8.6, ...arriba },
-  { id: 'pomodoro', t: cerca(9.1, S1), x: 7.5, ancho: 6, ...arriba },
+  { id: 'avaluz', t: cerca(33.2, 0), x: 30.9, y: 2.2, ancho: 7.6, alto: 9, alcance: 0.028 },
+  { id: 'henry', t: cerca(36, S1), x: 36.1, ancho: 8, ...arriba },
+  { id: 'torre', t: cerca(23, S1), x: 26, ancho: 7.6, ...arriba },
+  { id: 'torneo', t: cerca(20.9, S1), x: 18, ancho: 8, ...arriba },
+  { id: 'inventario', t: cerca(13.9, S1), x: 11, ancho: 7.6, ...arriba },
+  { id: 'pomodoro', t: cerca(7, S1), x: 5.2, ancho: 5.6, ...arriba },
   { id: 'gastos', t: cerca(8.7, S2), x: 7.3, ancho: 6.6, ...abajo },
   { id: 'neurolead', t: cerca(24, S2), x: 27.2, ancho: 7.8, ...abajo },
   { id: 'datos', t: cerca(36.3, S2), x: 38.9, ancho: 7.2, ...abajo },

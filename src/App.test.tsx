@@ -99,6 +99,8 @@ test('funciona aunque el almacenamiento esté bloqueado', () => {
 const PROYECTOS = {
   es: [
     ['Proyectos propios', 'Torre Vigía', 'Sala de ventas virtual de una torre ficticia: buscas un apartamento, lo recorres en 3D, lo comparas y simulas la reserva.', 'React · TypeScript · Three.js · GSAP'],
+    ['Proyectos propios', 'Torneo', 'App para montar una Champions de FC 26 entre amigos: sorteo, partidos, goleadores y palmarés.', 'React Native · Expo · Zustand'],
+    ['Proyectos propios', 'Inventario', 'App de prueba para llevar un almacén con la cámara del móvil: lee el código de barras y suma o resta existencias.', 'React Native · Expo'],
     ['Proyectos propios', 'Control de gastos', 'App móvil para registrar ingresos y gastos, ver en qué se va el dinero y ahorrar por metas. Con servidor y base de datos propios.', 'React Native · Expo · Node.js · PostgreSQL'],
     ['Proyectos propios', 'Pomodoro', 'Temporizador de concentración con tiempos configurables, barra de progreso y sonidos.', 'React · Zustand'],
     ['En Flowintelli', 'NeuroLead', 'Desarrollador principal de una recepcionista de IA que contesta llamadas y agenda citas para negocios de servicios. En uso interno, próxima a lanzarse.', 'React · Node.js · Redis · n8n · Azure'],
@@ -107,6 +109,8 @@ const PROYECTOS = {
   ],
   en: [
     ['Personal projects', 'Torre Vigía', 'Virtual showroom for a fictional tower: search for an apartment, walk through it in 3D, compare it and simulate the booking.', 'React · TypeScript · Three.js · GSAP'],
+    ['Personal projects', 'Tournament', 'An app to run an FC 26 Champions League with friends: draw, matches, top scorers and past winners.', 'React Native · Expo · Zustand'],
+    ['Personal projects', 'Inventory', 'A test app that keeps stock with the phone camera: it reads the barcode and adds or subtracts units.', 'React Native · Expo'],
     ['Personal projects', 'Expense tracker', 'Mobile app to log income and expenses, see where the money goes and save towards goals. With its own server and database.', 'React Native · Expo · Node.js · PostgreSQL'],
     ['Personal projects', 'Pomodoro', 'Focus timer with configurable intervals, a progress bar and sounds.', 'React · Zustand'],
     ['At Flowintelli', 'NeuroLead', 'Lead developer of an AI receptionist that answers calls and books appointments for service businesses. In internal use, close to launch.', 'React · Node.js · Redis · n8n · Azure'],
@@ -115,7 +119,7 @@ const PROYECTOS = {
   ],
 }
 
-test.each(['es', 'en'] as const)('en %s se ven los seis proyectos, cada uno en su grupo', (lang) => {
+test.each(['es', 'en'] as const)('en %s se ven los ocho proyectos, cada uno en su grupo', (lang) => {
   navegadorEn(lang)
   render(<App />)
 
@@ -135,14 +139,16 @@ test.each(['es', 'en'] as const)('en %s se ven los seis proyectos, cada uno en s
 })
 
 test.each([
-  ['es', 'Código', 'Control de gastos'],
-  ['en', 'Code', 'Expense tracker'],
-])('en %s cada enlace apunta a su sitio', (lang, codigo, gastos) => {
+  ['es', 'Código', 'Torneo', 'Inventario', 'Control de gastos'],
+  ['en', 'Code', 'Tournament', 'Inventory', 'Expense tracker'],
+])('en %s cada enlace apunta a su sitio', (lang, codigo, torneo, inventario, gastos) => {
   navegadorEn(lang)
   render(<App />)
 
   const enlaces = within(screen.getByRole('region', { name: /^Pro/ })).getAllByRole('link')
   expect(enlaces.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+    [`${codigo}: ${torneo}`, 'https://github.com/Deras879/UEFA_CL'],
+    [`${codigo}: ${inventario}`, 'https://github.com/Deras879/Inventory-App'],
     [`${codigo}: ${gastos}`, 'https://github.com/Deras879/ExpenseApp'],
     ['Demo: Pomodoro', 'https://pomodoro-timer-mu-azure.vercel.app'],
     [`${codigo}: Pomodoro`, 'https://github.com/Deras879/Pomodoro-Timer'],
@@ -230,26 +236,30 @@ test.each([
   [
     'es',
     ['Frontend', 'Backend', 'Backend', 'Datos', 'Frontend'],
-    [/POST \/transactions/, /JWT.*401/, /Express/, /PostgreSQL/, /vuelve al móvil/],
+    [/POST \/transactions/, /JWT.*401/, /Express/, /PostgreSQL/, /de vuelta al teléfono/],
     /DROP TABLE.*denegado/,
     ['Suena', 'La IA contesta', 'Busca un hueco', 'Cita agendada'],
+    ['602', 'cocina', 'noche', 'ventana'],
   ],
   [
     'en',
     ['Frontend', 'Backend', 'Backend', 'Data', 'Frontend'],
-    [/POST \/transactions/, /JWT.*401/, /Express/, /PostgreSQL/, /returns to the phone/],
+    [/POST \/transactions/, /JWT.*401/, /Express/, /PostgreSQL/, /back to the phone/],
     /DROP TABLE.*denied/,
     ['The business phone', 'The AI picks up', 'It looks for a free slot', 'Appointment booked'],
+    ['602', 'kitchen', 'night', 'window'],
   ],
-])('en %s la versión en texto cuenta lo que en la escena se juega', (lang, pisos, pasos, drop, llamada) => {
+])('en %s la versión en texto cuenta lo que en la escena se juega', (lang, pisos, pasos, drop, llamada, recorrido) => {
   navegadorEn(lang)
   render(<App />)
 
-  const [gastos, neurolead] = screen.getAllByRole('list')
+  const [torre, gastos, neurolead] = screen.getAllByRole('list')
   const viaje = within(gastos).getAllByRole('listitem')
   expect(viaje.map((li) => li.querySelector('.piso')?.textContent)).toEqual(pisos)
   pasos.forEach((paso, i) => expect(viaje[i].textContent).toMatch(paso))
   expect(screen.getByText(drop)).toBeDefined()
   const fases = within(neurolead).getAllByRole('listitem')
   llamada.forEach((fase, i) => expect(fases[i].textContent).toContain(fase))
+  const visita = within(torre).getAllByRole('listitem')
+  recorrido.forEach((paso, i) => expect(visita[i].textContent).toContain(paso))
 })
