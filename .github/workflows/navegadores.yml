@@ -32,7 +32,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.navegador }}
-      - run: npm run test:navegadores -- --project='${{ matrix.navegador }}-*'
+      - if: matrix.navegador != 'firefox'
+        run: npm run test:navegadores -- --project='${{ matrix.navegador }}-*'
+      # En Linux, Firefox solo tiene WebGL con ventana: va en una pantalla virtual y Mesa dibuja por software.
+      - if: matrix.navegador == 'firefox'
+        run: sudo apt-get install -y --no-install-recommends xvfb xauth libegl1 libgl1 libgl1-mesa-dri
+      - if: matrix.navegador == 'firefox'
+        run: xvfb-run -a -s '-screen 0 1920x1080x24' npm run test:navegadores -- --project='firefox-*'
       - name: Guardar el informe
         if: failure()
         uses: actions/upload-artifact@v7

@@ -6,6 +6,10 @@ const CI = !!process.env.CI
 const escritorio: Partial<PlaywrightTestOptions> = { viewport: { width: 1280, height: 800 } }
 const movil: Partial<PlaywrightTestOptions> = { viewport: { width: 375, height: 667 }, hasTouch: true }
 
+// En Linux, Firefox sin ventana no tiene WebGL, ni forzándolo en sus preferencias. Con ventana, sí:
+// en la CI la abre en la pantalla virtual (Xvfb) que prepara el workflow.
+const firefox = { browserName: 'firefox' as const, headless: !(CI && process.platform === 'linux') }
+
 export default defineConfig({
   testDir: 'navegadores',
   // Sin tarjeta gráfica la escena se dibuja con el procesador, a pocos cuadros por segundo.
@@ -28,9 +32,9 @@ export default defineConfig({
   projects: [
     { name: 'chromium-escritorio', use: { browserName: 'chromium', ...escritorio } },
     { name: 'chromium-movil', use: { browserName: 'chromium', ...movil, isMobile: true } },
-    { name: 'firefox-escritorio', use: { browserName: 'firefox', ...escritorio } },
+    { name: 'firefox-escritorio', use: { ...firefox, ...escritorio } },
     // Playwright no tiene `isMobile` en Firefox: se queda en tamaño y táctil.
-    { name: 'firefox-movil', use: { browserName: 'firefox', ...movil } },
+    { name: 'firefox-movil', use: { ...firefox, ...movil } },
     { name: 'webkit-escritorio', use: { browserName: 'webkit', ...escritorio } },
     { name: 'webkit-movil', use: { browserName: 'webkit', ...movil, isMobile: true } },
   ],
