@@ -1,0 +1,43 @@
+name: Navegadores
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Un push nuevo a un PR cancela lo que quedara del anterior; en main, cada commit se comprueba entero.
+  group: navegadores-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  humo:
+    name: ${{ matrix.navegador }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        navegador: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.navegador }}
+      - run: npm run test:navegadores -- --project='${{ matrix.navegador }}-*'
+      - name: Guardar el informe
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-${{ matrix.navegador }}
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
