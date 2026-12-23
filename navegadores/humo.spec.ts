@@ -21,8 +21,9 @@ const pulsar = (donde: Locator) => (test.info().project.use.hasTouch ? donde.tap
 const tarjeta = (page: Page) => page.locator('.tarjeta')
 
 /**
- * Salta la prueba si el navegador no tiene WebGL 2 en esta máquina: no es cosa del sitio.
- * Se mira en un lienzo aparte, así que un fallo de la escena sigue siendo un fallo.
+ * Sin WebGL 2 en esta máquina no hay escena que comprobar. En local la prueba se salta;
+ * en la CI falla, para que un verde signifique siempre que se comprobó.
+ * Se mira en un lienzo aparte, así que un fallo de la escena no se confunde con falta de WebGL.
  */
 async function exigirWebGL(page: Page) {
   const hayWebGL = await page.evaluate(() => {
@@ -30,11 +31,10 @@ async function exigirWebGL(page: Page) {
     gl?.getExtension('WEBGL_lose_context')?.loseContext()
     return !!gl
   })
-  if (!hayWebGL) {
-    const motivo = `${test.info().project.name}: no hay WebGL 2 en esta máquina y la escena queda sin comprobar`
-    if (process.env.CI) console.log(`\n::warning::${motivo}`)
-    test.skip(true, motivo)
-  }
+  if (hayWebGL) return
+  const motivo = `${test.info().project.name}: no hay WebGL 2 en esta máquina y la escena queda sin comprobar`
+  if (process.env.CI) throw new Error(motivo)
+  test.skip(true, motivo)
 }
 
 /** Abre la página y espera a que la escena esté lista. */
@@ -56,12 +56,13 @@ async function comprobarTexto(page: Page) {
   await expect(contacto.getByRole('link', { name: 'LinkedIn' })).toBeVisible()
 }
 
-/** Lo que mide la página y hasta dónde llega al empujarla hacia la derecha. */
+/** Lo que sobresale la página, sin contar la barra de desplazamiento, y hasta dónde llega al empujarla. */
 const medirAncho = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready
     scrollTo({ left: 1000, behavior: 'instant' })
-    return { ancho: document.documentElement.scrollWidth, desplazado: scrollX }
+    const { scrollWidth, clientWidth } = document.documentElement
+    return { sobra: scrollWidth - clientWidth, desplazado: scrollX }
   })
 
 test('carga sin errores y enseña el nombre y el botón para empezar', async ({ page }) => {
@@ -150,12 +151,12 @@ test.describe('a 375 px no hay desplazamiento horizontal', () => {
     await page.goto('/')
     await exigirWebGL(page)
     await expect(tarjeta(page).getByRole('button')).toBeVisible()
-    expect(await medirAncho(page)).toEqual({ ancho: 375, desplazado: 0 })
+    expect(await medirAncho(page)).toEqual({ sobra: 0, desplazado: 0 })
   })
 
   test('en la versión en texto', async ({ page }) => {
     await page.goto('/#texto')
     await comprobarTexto(page)
-    expect(await medirAncho(page)).toEqual({ ancho: 375, desplazado: 0 })
+    expect(await medirAncho(page)).toEqual({ sobra: 0, desplazado: 0 })
   })
 })
